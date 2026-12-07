@@ -166,6 +166,7 @@
     "chart": "Progress",
     "prs": "Personal records",
     "notFound": "This exercise no longer exists.",
+    "edit": "Edit exercise",
     "comingSoon": "Coming soon"
   },
   "exercises": {
@@ -188,6 +189,9 @@
       "muscleRequired": "Please choose a muscle group.",
       "equipmentRequired": "Please choose the equipment.",
       "duplicate": "“{{name}}” already exists. Search for it instead.",
+      "duplicateRename": "Another exercise is already called “{{name}}”. Choose a different name.",
+      "editTitle": "Edit exercise",
+      "saveChanges": "Save changes",
       "saveError": "Couldn't save the exercise. Please try again."
     }
   },

@@ -71,21 +71,28 @@ export class DuplicateExerciseError extends Error {
   }
 }
 
-type NewExercise = { name: string; muscleGroup: MuscleGroup; equipment: Equipment };
+export type ExerciseDetails = { name: string; muscleGroup: MuscleGroup; equipment: Equipment };
+
+/** Tidies the name and throws DuplicateExerciseError if another live exercise already uses it. */
+async function checkedName(rawName: string, exceptId: string | null): Promise<string> {
+  const name = rawName.trim().replace(/\s+/g, ' ');
+  if (!name) throw new Error('Exercise name is required');
+
+  const existing = await db.getFirstAsync<ExerciseRow>(
+    `${SELECT_COLUMNS} WHERE deleted = 0 AND name = ? COLLATE NOCASE AND id IS NOT ?`,
+    name,
+    exceptId,
+  );
+  if (existing) throw new DuplicateExerciseError(toExercise(existing));
+  return name;
+}
 
 /**
  * Saves a user-created exercise and returns it.
  * Throws DuplicateExerciseError if a non-deleted exercise already has this name (any case).
  */
-export async function createCustomExercise(input: NewExercise): Promise<Exercise> {
-  const name = input.name.trim().replace(/\s+/g, ' ');
-  if (!name) throw new Error('Exercise name is required');
-
-  const existing = await db.getFirstAsync<ExerciseRow>(
-    `${SELECT_COLUMNS} WHERE deleted = 0 AND name = ? COLLATE NOCASE`,
-    name,
-  );
-  if (existing) throw new DuplicateExerciseError(toExercise(existing));
+export async function createCustomExercise(input: ExerciseDetails): Promise<Exercise> {
+  const name = await checkedName(input.name, null);
 
   const exercise: Exercise = {
     id: newId(),
@@ -105,6 +112,28 @@ export async function createCustomExercise(input: NewExercise): Promise<Exercise
     Date.now(),
   );
   return exercise;
+}
+
+/**
+ * Changes a custom exercise's name, muscle group or equipment. Its logged sets are not touched:
+ * they reference the exercise by id, so they simply show the new details.
+ * Built-in exercises are read-only (their fixed ids must mean the same thing on every device).
+ */
+export async function updateCustomExercise(id: string, input: ExerciseDetails): Promise<void> {
+  const current = await getExercise(id);
+  if (!current) throw new Error('Exercise not found');
+  if (!current.isCustom) throw new Error('Built-in exercises cannot be edited');
+
+  const name = await checkedName(input.name, id);
+  await db.runAsync(
+    `UPDATE exercises SET name = ?, muscle_group = ?, equipment = ?, updated_at = ?
+     WHERE id = ? AND is_custom = 1`,
+    name,
+    input.muscleGroup,
+    input.equipment,
+    Date.now(),
+    id,
+  );
 }
 
 /** Case-insensitive match where every word in the query appears somewhere in the name. */

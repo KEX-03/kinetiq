@@ -1,8 +1,9 @@
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { useThemeColors } from '@/components/theme';
@@ -64,7 +65,15 @@ export default function ExerciseScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: exercise.name }} />
-      <Card title={exercise.name} subtitle={details} />
+      <Card title={exercise.name} subtitle={details}>
+        {exercise.isCustom ? (
+          <Button
+            title={t('exercise.edit')}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/exercise/edit/[id]', params: { id: exercise.id } })}
+          />
+        ) : null}
+      </Card>
       <ProgressCard progress={progress} />
       <RecordsCard records={records} />
     </Screen>

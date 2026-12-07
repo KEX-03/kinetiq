@@ -80,6 +80,10 @@ function AppNavigator() {
           name="exercise/new"
           options={{ title: t('exercises.form.title'), presentation: 'modal' }}
         />
+        <Stack.Screen
+          name="exercise/edit/[id]"
+          options={{ title: t('exercises.form.editTitle'), presentation: 'modal' }}
+        />
       </Stack>
     </ThemeProvider>
   );
