@@ -25,6 +25,8 @@ export type Exercise = {
   muscleGroup: MuscleGroup;
   equipment: Equipment;
   isCustom: boolean;
+  /** Id of the exercise this one is a variation of, or null. */
+  variationOf: string | null;
 };
 
 /** Raw exercises row as returned by SQLite. */
@@ -34,6 +36,7 @@ export type ExerciseRow = {
   muscle_group: MuscleGroup;
   equipment: Equipment;
   is_custom: number;
+  variation_of: string | null;
 };
 
 export function toExercise(row: ExerciseRow): Exercise {
@@ -43,10 +46,11 @@ export function toExercise(row: ExerciseRow): Exercise {
     muscleGroup: row.muscle_group,
     equipment: row.equipment,
     isCustom: row.is_custom === 1,
+    variationOf: row.variation_of,
   };
 }
 
-const SELECT_COLUMNS = 'SELECT id, name, muscle_group, equipment, is_custom FROM exercises';
+const SELECT_COLUMNS = 'SELECT id, name, muscle_group, equipment, is_custom, variation_of FROM exercises';
 
 /** All exercises that aren't deleted, sorted by name. */
 export async function listExercises(): Promise<Exercise[]> {
@@ -83,7 +87,14 @@ export async function createCustomExercise(input: NewExercise): Promise<Exercise
   );
   if (existing) throw new DuplicateExerciseError(toExercise(existing));
 
-  const exercise: Exercise = { id: newId(), name, muscleGroup: input.muscleGroup, equipment: input.equipment, isCustom: true };
+  const exercise: Exercise = {
+    id: newId(),
+    name,
+    muscleGroup: input.muscleGroup,
+    equipment: input.equipment,
+    isCustom: true,
+    variationOf: null,
+  };
   await db.runAsync(
     `INSERT INTO exercises (id, name, muscle_group, equipment, is_custom, updated_at, deleted)
      VALUES (?, ?, ?, ?, 1, ?, 0)`,

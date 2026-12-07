@@ -27,6 +27,8 @@ const isNumber = (min: number, max: number): Check => (v) =>
 const isFlag: Check = (v) => v === 0 || v === 1;
 const isTime = isInt(0, 8_640_000_000_000_000);
 const nullable = (check: Check): Check => (v) => v === null || check(v);
+/** For columns added after v2: older backups don't have them, so missing is read as null. */
+const addedLater = (check: Check): Check => (v) => v === undefined || v === null || check(v);
 const oneOf = (values: readonly string[]): Check => (v) => typeof v === 'string' && values.includes(v);
 const isDateKey: Check = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
@@ -41,6 +43,7 @@ const TABLES = {
     muscle_group: oneOf(MUSCLE_GROUPS),
     equipment: oneOf(EQUIPMENT),
     is_custom: isFlag,
+    variation_of: addedLater(isId), // v3
     updated_at: isTime,
     deleted: isFlag,
   },
@@ -171,7 +174,7 @@ export function validateBackup(value: unknown): Backup {
       const row: Row = {};
       for (const [column, check] of Object.entries(checks)) {
         if (!check(raw[column])) throw new BackupError('invalidData', `${table} #${index + 1} ${column}`);
-        row[column] = raw[column] as Row[string];
+        row[column] = (raw[column] ?? null) as Row[string];
       }
       const id = row.id as string;
       if (ids[table].has(id)) throw new BackupError('invalidData', `${table} #${index + 1} id`);
@@ -191,6 +194,15 @@ export function validateBackup(value: unknown): Backup {
       }
     });
   }
+  // A variation link to an exercise that isn't in the backup (or to itself) is dropped, not fatal:
+  // the variation keeps its own history either way.
+  for (const row of data.exercises) {
+    const original = row.variation_of;
+    if (original !== null && (original === row.id || !ids.exercises.has(original as string))) {
+      row.variation_of = null;
+    }
+  }
+
   const keys = new Set<string>();
   data.settings.forEach((row, index) => {
     if (keys.has(row.key as string)) throw new BackupError('invalidData', `settings #${index + 1} key`);

@@ -72,6 +72,13 @@ const MIGRATIONS: string[] = [
   CREATE INDEX idx_workout_exercises_workout ON workout_exercises(workout_id, position);
   CREATE INDEX idx_workouts_started ON workouts(started_at);
   `,
+
+  // v3: variations. variation_of is the id of the exercise this one was made from (or NULL).
+  // No REFERENCES clause on purpose: a restore or a future sync may write a variation before
+  // its original. The app treats a link to a missing exercise as no link.
+  `
+  ALTER TABLE exercises ADD COLUMN variation_of TEXT;
+  `,
 ];
 
 /** Schema version after all migrations run (what PRAGMA user_version ends up as). */

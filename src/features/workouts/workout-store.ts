@@ -111,7 +111,7 @@ export async function loadWorkout(id: string): Promise<WorkoutDetail | null> {
   if (!workout) return null;
 
   const exerciseRows = await db.getAllAsync<ExerciseRow & { workout_exercise_id: string }>(
-    `SELECT we.id AS workout_exercise_id, e.id, e.name, e.muscle_group, e.equipment, e.is_custom
+    `SELECT we.id AS workout_exercise_id, e.id, e.name, e.muscle_group, e.equipment, e.is_custom, e.variation_of
      FROM workout_exercises we
      JOIN exercises e ON e.id = we.exercise_id
      WHERE we.workout_id = ? AND we.deleted = 0
