@@ -225,7 +225,9 @@ export function summarizeBackup(backup: Backup): BackupSummary {
 
 /** Lets the user pick a backup file and validates it. Returns null if they cancel. */
 export async function pickBackup(): Promise<Backup | null> {
-  const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
+  // Read the picked file directly (a content:// URI on Android) rather than a cache copy: in some
+  // setups (e.g. Expo Go) the picker's cache folder fails expo-file-system's READ permission check.
+  const result = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: false });
   if (result.canceled || result.assets.length === 0) return null;
 
   const text = await new File(result.assets[0].uri).text();
