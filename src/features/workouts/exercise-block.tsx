@@ -217,7 +217,13 @@ export function ExerciseBlock({
         <Pressable
           accessibilityRole="link"
           style={styles.titleButton}
-          onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: item.exercise.id } })}>
+          onPress={() =>
+            router.push({
+              pathname: '/exercise/[id]',
+              // Lets "Create variation" put the new exercise into this workout.
+              params: isActive ? { id: item.exercise.id, workoutId } : { id: item.exercise.id },
+            })
+          }>
           <Text style={[styles.title, { color: colors.tint }]}>{item.exercise.name}</Text>
         </Pressable>
         {isActive ? (

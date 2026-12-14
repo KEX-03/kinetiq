@@ -174,7 +174,7 @@ function ExerciseRow({ exercise, elevated, onPress }: ExerciseRowProps) {
       </View>
       {exercise.isCustom ? (
         <Text style={[styles.badge, { color: colors.tint, backgroundColor: colors.fill }]}>
-          {t('exercises.customBadge')}
+          {exercise.variationOf ? t('exercises.variationBadge') : t('exercises.customBadge')}
         </Text>
       ) : null}
     </Pressable>

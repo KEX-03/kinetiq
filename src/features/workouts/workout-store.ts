@@ -170,6 +170,79 @@ export async function addExerciseToWorkout(workoutId: string, exerciseId: string
   });
 }
 
+/**
+ * Puts a just-created variation into an active workout, next to the exercise it was made from:
+ * - original in the workout with no sets yet: the variation takes its place;
+ * - original has sets: the variation goes right below it (those sets stay on the original);
+ * - original not in the workout: the variation is added at the end.
+ * Does nothing for a finished workout or if the variation is already in it.
+ */
+export async function addVariationToWorkout(
+  workoutId: string,
+  originalId: string,
+  variationId: string,
+): Promise<void> {
+  let append = false;
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    const workout = await txn.getFirstAsync<{ finished_at: number | null }>(
+      'SELECT finished_at FROM workouts WHERE id = ? AND deleted = 0',
+      workoutId,
+    );
+    if (!workout || workout.finished_at !== null) return;
+
+    const alreadyIn = await txn.getFirstAsync<{ id: string }>(
+      'SELECT id FROM workout_exercises WHERE workout_id = ? AND exercise_id = ? AND deleted = 0',
+      workoutId,
+      variationId,
+    );
+    if (alreadyIn) return;
+
+    const original = await txn.getFirstAsync<{ id: string; position: number }>(
+      'SELECT id, position FROM workout_exercises WHERE workout_id = ? AND exercise_id = ? AND deleted = 0',
+      workoutId,
+      originalId,
+    );
+    if (!original) {
+      append = true;
+      return;
+    }
+
+    const now = Date.now();
+    const hasSets = await txn.getFirstAsync<{ id: string }>(
+      'SELECT id FROM sets WHERE workout_id = ? AND exercise_id = ? AND deleted = 0 LIMIT 1',
+      workoutId,
+      originalId,
+    );
+    let position = original.position;
+    if (hasSets) {
+      position = original.position + 1;
+      await txn.runAsync(
+        `UPDATE workout_exercises SET position = position + 1, updated_at = ?
+         WHERE workout_id = ? AND position >= ? AND deleted = 0`,
+        now,
+        workoutId,
+        position,
+      );
+    } else {
+      await txn.runAsync(
+        'UPDATE workout_exercises SET deleted = 1, updated_at = ? WHERE id = ?',
+        now,
+        original.id,
+      );
+    }
+    await txn.runAsync(
+      `INSERT INTO workout_exercises (id, workout_id, exercise_id, position, updated_at, deleted)
+       VALUES (?, ?, ?, ?, ?, 0)`,
+      newId(),
+      workoutId,
+      variationId,
+      position,
+      now,
+    );
+  });
+  if (append) await addExerciseToWorkout(workoutId, variationId);
+}
+
 /** Soft-deletes an exercise from a workout, along with its sets in that workout. */
 export async function removeExerciseFromWorkout(
   workoutExerciseId: string,

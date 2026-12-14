@@ -167,6 +167,9 @@
     "prs": "Personal records",
     "notFound": "This exercise no longer exists.",
     "edit": "Edit exercise",
+    "createVariation": "Create variation",
+    "variationOf": "Variation of",
+    "variations": "Variations",
     "comingSoon": "Coming soon"
   },
   "exercises": {
@@ -178,6 +181,7 @@
     "noResults": "No exercises match.",
     "loadError": "Couldn't load exercises. Please restart the app.",
     "customBadge": "Custom",
+    "variationBadge": "Variation",
     "form": {
       "title": "New exercise",
       "name": "Name",
@@ -192,6 +196,11 @@
       "duplicateRename": "Another exercise is already called “{{name}}”. Choose a different name.",
       "editTitle": "Edit exercise",
       "saveChanges": "Save changes",
+      "variationTitle": "New variation",
+      "variationHint": "Change what's different, like the equipment. The variation gets its own history, records and chart. “{{name}}” keeps its own.",
+      "saveVariation": "Save variation",
+      "duplicateVariation": "“{{name}}” already exists. Give the variation a different name.",
+      "suggestedName": "{{name}} ({{equipment}})",
       "saveError": "Couldn't save the exercise. Please try again."
     }
   },

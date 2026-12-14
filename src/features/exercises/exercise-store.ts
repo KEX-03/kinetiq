@@ -88,10 +88,13 @@ async function checkedName(rawName: string, exceptId: string | null): Promise<st
 }
 
 /**
- * Saves a user-created exercise and returns it.
- * Throws DuplicateExerciseError if a non-deleted exercise already has this name (any case).
+ * Saves a user-created exercise and returns it. Pass variationOf to link it to the exercise it
+ * was made from. Throws DuplicateExerciseError if a non-deleted exercise already has this name.
  */
-export async function createCustomExercise(input: ExerciseDetails): Promise<Exercise> {
+export async function createCustomExercise(
+  input: ExerciseDetails,
+  variationOf: string | null = null,
+): Promise<Exercise> {
   const name = await checkedName(input.name, null);
 
   const exercise: Exercise = {
@@ -100,18 +103,62 @@ export async function createCustomExercise(input: ExerciseDetails): Promise<Exer
     muscleGroup: input.muscleGroup,
     equipment: input.equipment,
     isCustom: true,
-    variationOf: null,
+    variationOf,
   };
   await db.runAsync(
-    `INSERT INTO exercises (id, name, muscle_group, equipment, is_custom, updated_at, deleted)
-     VALUES (?, ?, ?, ?, 1, ?, 0)`,
+    `INSERT INTO exercises (id, name, muscle_group, equipment, is_custom, variation_of, updated_at, deleted)
+     VALUES (?, ?, ?, ?, 1, ?, ?, 0)`,
     exercise.id,
     exercise.name,
     exercise.muscleGroup,
     exercise.equipment,
+    exercise.variationOf,
     Date.now(),
   );
   return exercise;
+}
+
+/**
+ * Saves a new exercise linked to an existing one (built-in or custom). It starts with no
+ * history; the original keeps its own. Throws DuplicateExerciseError like createCustomExercise.
+ */
+export async function createVariation(originalId: string, input: ExerciseDetails): Promise<Exercise> {
+  const original = await getExercise(originalId);
+  if (!original) throw new Error('Exercise not found');
+  return createCustomExercise(input, original.id);
+}
+
+export type VariationLinks = {
+  /** The live exercise this one was made from, or null (none, or it has been deleted). */
+  original: Exercise | null;
+  /** Live exercises made from this one, sorted by name. */
+  variations: Exercise[];
+};
+
+export async function loadVariationLinks(exercise: Exercise): Promise<VariationLinks> {
+  const originalRow = exercise.variationOf
+    ? await db.getFirstAsync<ExerciseRow>(`${SELECT_COLUMNS} WHERE id = ? AND deleted = 0`, exercise.variationOf)
+    : null;
+  const variationRows = await db.getAllAsync<ExerciseRow>(
+    `${SELECT_COLUMNS} WHERE variation_of = ? AND deleted = 0 ORDER BY name COLLATE NOCASE`,
+    exercise.id,
+  );
+  return {
+    original: originalRow ? toExercise(originalRow) : null,
+    variations: variationRows.map(toExercise),
+  };
+}
+
+/**
+ * The part of a name to build a variation name from: drops the original's equipment when the
+ * name starts with it ("Dumbbell Lateral Raise" → "Lateral Raise") or ends with it in brackets.
+ */
+export function variationBaseName(name: string, equipmentLabel: string): string {
+  const label = equipmentLabel.toLocaleLowerCase();
+  const lower = name.toLocaleLowerCase();
+  if (lower.startsWith(`${label} `)) return name.slice(label.length + 1).trim();
+  if (lower.endsWith(` (${label})`)) return name.slice(0, -(label.length + 3)).trim();
+  return name;
 }
 
 /**

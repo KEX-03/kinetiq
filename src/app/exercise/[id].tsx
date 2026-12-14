@@ -1,14 +1,19 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { useThemeColors } from '@/components/theme';
 import { TrendChart } from '@/components/trend-chart';
-import { getExercise, type Exercise } from '@/features/exercises/exercise-store';
+import {
+  getExercise,
+  loadVariationLinks,
+  type Exercise,
+  type VariationLinks,
+} from '@/features/exercises/exercise-store';
 import {
   loadProgress,
   loadRecords,
@@ -19,11 +24,17 @@ import { useSettings } from '@/features/settings/settings-provider';
 import { formatShortDate } from '@/utils/time';
 import { displayWeight } from '@/utils/units';
 
-type Loaded = { exercise: Exercise; progress: ProgressPoint[]; records: ExerciseRecords };
+type Loaded = {
+  exercise: Exercise;
+  links: VariationLinks;
+  progress: ProgressPoint[];
+  records: ExerciseRecords;
+};
 
 /** Exercise detail: is the user getting stronger? Chart of best est. 1RM per workout plus PRs. */
 export default function ExerciseScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // workoutId is set when opened from an active workout, so a new variation can join it.
+  const { id, workoutId } = useLocalSearchParams<{ id: string; workoutId?: string }>();
   const { t } = useTranslation();
   const [data, setData] = useState<Loaded | null | undefined>(undefined);
 
@@ -33,7 +44,12 @@ export default function ExerciseScreen() {
       (async () => {
         const exercise = await getExercise(id);
         const loaded = exercise
-          ? { exercise, progress: await loadProgress(id), records: await loadRecords(id) }
+          ? {
+              exercise,
+              links: await loadVariationLinks(exercise),
+              progress: await loadProgress(id),
+              records: await loadRecords(id),
+            }
           : null;
         if (active) setData(loaded);
       })();
@@ -53,19 +69,29 @@ export default function ExerciseScreen() {
     );
   }
 
-  const { exercise, progress, records } = data;
+  const { exercise, links, progress, records } = data;
   const details = [
     t(`muscleGroups.${exercise.muscleGroup}`),
     t(`equipment.${exercise.equipment}`),
-    exercise.isCustom ? t('exercises.customBadge') : null,
+    exercise.variationOf ? t('exercises.variationBadge') : exercise.isCustom ? t('exercises.customBadge') : null,
   ]
     .filter(Boolean)
     .join(' · ');
+  const keepWorkout = workoutId ? { workoutId } : {};
+  const openExercise = (other: Exercise) =>
+    router.push({ pathname: '/exercise/[id]', params: { id: other.id, ...keepWorkout } });
 
   return (
     <Screen>
       <Stack.Screen options={{ title: exercise.name }} />
       <Card title={exercise.name} subtitle={details}>
+        <VariationLinksList links={links} onOpen={openExercise} />
+        <Button
+          title={t('exercise.createVariation')}
+          onPress={() =>
+            router.push({ pathname: '/exercise/variation/[id]', params: { id: exercise.id, ...keepWorkout } })
+          }
+        />
         {exercise.isCustom ? (
           <Button
             title={t('exercise.edit')}
@@ -77,6 +103,40 @@ export default function ExerciseScreen() {
       <ProgressCard progress={progress} />
       <RecordsCard records={records} />
     </Screen>
+  );
+}
+
+/** "Variation of X" and the list of this exercise's own variations, each tappable. */
+function VariationLinksList({ links, onOpen }: { links: VariationLinks; onOpen: (exercise: Exercise) => void }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  if (!links.original && links.variations.length === 0) return null;
+
+  const link = (exercise: Exercise) => (
+    <Pressable
+      key={exercise.id}
+      accessibilityRole="link"
+      onPress={() => onOpen(exercise)}
+      style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+      <Text style={[styles.linkText, { color: colors.tint }]}>{exercise.name}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View>
+      {links.original ? (
+        <>
+          <Text style={[styles.linkLabel, { color: colors.textSecondary }]}>{t('exercise.variationOf')}</Text>
+          {link(links.original)}
+        </>
+      ) : null}
+      {links.variations.length > 0 ? (
+        <>
+          <Text style={[styles.linkLabel, { color: colors.textSecondary }]}>{t('exercise.variations')}</Text>
+          {links.variations.map(link)}
+        </>
+      ) : null}
+    </View>
   );
 }
 
@@ -209,6 +269,10 @@ function RecordsCard({ records }: { records: ExerciseRecords }) {
 }
 
 const styles = StyleSheet.create({
+  linkLabel: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', marginTop: 4 },
+  link: { minHeight: 44, justifyContent: 'center' },
+  linkText: { fontSize: 17, fontWeight: '600' },
+  pressed: { opacity: 0.6 },
   hint: { fontSize: 15 },
   summary: { gap: 2 },
   latest: { fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },

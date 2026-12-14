@@ -20,18 +20,36 @@ import {
 
 type ExerciseFormProps = {
   initial: { name: string; muscleGroup: MuscleGroup | null; equipment: Equipment | null };
-  /** 'edit' changes the save button and the duplicate-name message. */
-  mode: 'create' | 'edit';
+  /** Changes the save button and the duplicate-name message. */
+  mode: 'create' | 'edit' | 'variation';
+  /**
+   * Optional: a name to fill in when the user picks equipment. Used until they type a name of
+   * their own, so picking "Cable" can turn "Dumbbell Lateral Raise" into "Lateral Raise (Cable)".
+   */
+  suggestName?: (equipment: Equipment) => string;
   /** Saves the details. Throw DuplicateExerciseError to show the duplicate-name message. */
   onSubmit: (details: ExerciseDetails) => Promise<void>;
 };
 
+const SAVE_LABEL_KEYS = {
+  create: 'exercises.form.save',
+  edit: 'exercises.form.saveChanges',
+  variation: 'exercises.form.saveVariation',
+} as const;
+
+const DUPLICATE_KEYS = {
+  create: 'exercises.form.duplicate',
+  edit: 'exercises.form.duplicateRename',
+  variation: 'exercises.form.duplicateVariation',
+} as const;
+
 /** Name, muscle group and equipment fields with validation, shared by the new and edit screens. */
-export function ExerciseForm({ initial, mode, onSubmit }: ExerciseFormProps) {
+export function ExerciseForm({ initial, mode, suggestName, onSubmit }: ExerciseFormProps) {
   const { t } = useTranslation();
   const colors = useThemeColors();
 
   const [name, setName] = useState(initial.name);
+  const [nameTyped, setNameTyped] = useState(false);
   const [muscleGroup, setMuscleGroup] = useState(initial.muscleGroup);
   const [equipment, setEquipment] = useState(initial.equipment);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +67,7 @@ export function ExerciseForm({ initial, mode, onSubmit }: ExerciseFormProps) {
     } catch (e) {
       setError(
         e instanceof DuplicateExerciseError
-          ? t(mode === 'edit' ? 'exercises.form.duplicateRename' : 'exercises.form.duplicate', {
-              name: e.existing.name,
-            })
+          ? t(DUPLICATE_KEYS[mode], { name: e.existing.name })
           : t('exercises.form.saveError'),
       );
       setSaving(false);
@@ -64,7 +80,10 @@ export function ExerciseForm({ initial, mode, onSubmit }: ExerciseFormProps) {
         <TextField
           label={t('exercises.form.name')}
           value={name}
-          onChangeText={setName}
+          onChangeText={(text) => {
+            setName(text);
+            setNameTyped(true);
+          }}
           placeholder={t('exercises.form.namePlaceholder')}
           maxLength={EXERCISE_NAME_MAX_LENGTH}
           autoFocus={!initial.name}
@@ -93,7 +112,10 @@ export function ExerciseForm({ initial, mode, onSubmit }: ExerciseFormProps) {
               key={item}
               label={t(`equipment.${item}`)}
               selected={equipment === item}
-              onPress={() => setEquipment(item)}
+              onPress={() => {
+                setEquipment(item);
+                if (suggestName && !nameTyped) setName(suggestName(item));
+              }}
             />
           ))}
         </View>
@@ -106,7 +128,7 @@ export function ExerciseForm({ initial, mode, onSubmit }: ExerciseFormProps) {
       ) : null}
 
       <Button
-        title={mode === 'edit' ? t('exercises.form.saveChanges') : t('exercises.form.save')}
+        title={t(SAVE_LABEL_KEYS[mode])}
         onPress={save}
         disabled={saving}
       />
