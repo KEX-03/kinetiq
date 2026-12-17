@@ -8,7 +8,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { NumberInput } from '@/components/number-input';
 import { Screen } from '@/components/screen';
-import { useThemeColors } from '@/components/theme';
+import { StepButton } from '@/components/stepper';
 import { TrendChart } from '@/components/trend-chart';
 import {
   deleteBodyWeight,
@@ -20,6 +20,7 @@ import {
   type BodyWeightEntry,
 } from '@/features/bodyweight/bodyweight-store';
 import { useSettings } from '@/features/settings/settings-provider';
+import { useTheme } from '@/theme/use-theme';
 import { formatDate, formatShortDate, localDateKey, parseDateKey } from '@/utils/time';
 import { displayWeight, fromKg, parseDecimal, toKg } from '@/utils/units';
 
@@ -28,7 +29,7 @@ const RECENT_ENTRIES = 14;
 
 export default function BodyWeightScreen() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors, typography, hairline } = useTheme();
   const { settings } = useSettings();
   const unit = settings.weightUnit;
   const unitLabel = t(`units.${unit}`);
@@ -124,14 +125,19 @@ export default function BodyWeightScreen() {
 
   return (
     <Screen>
-      <Card>
+      <Card variant="filled">
         <View style={styles.dayRow}>
-          <DayButton symbol="‹" label={t('bodyWeight.previousDay')} onPress={() => shiftDay(-1)} />
+          <StepButton
+            symbol="‹"
+            accessibilityLabel={t('bodyWeight.previousDay')}
+            disabled={false}
+            onPress={() => shiftDay(-1)}
+          />
           <View style={styles.dayText}>
-            <Text style={[styles.dayTitle, { color: colors.text }]}>
+            <Text style={[typography.heading, styles.center, { color: colors.text }]}>
               {isToday ? t('bodyWeight.today') : formatDate(parseDateKey(date))}
             </Text>
-            <Text style={[styles.daySubtitle, { color: colors.textSecondary }]}>
+            <Text style={[typography.caption, styles.center, { color: colors.textMuted }]}>
               {selectedEntry
                 ? t('bodyWeight.logged', {
                     value: `${displayWeight(selectedEntry.weightKg, unit)} ${unitLabel}`,
@@ -139,11 +145,11 @@ export default function BodyWeightScreen() {
                 : t('bodyWeight.notLogged')}
             </Text>
           </View>
-          <DayButton
+          <StepButton
             symbol="›"
-            label={t('bodyWeight.nextDay')}
-            onPress={() => shiftDay(1)}
+            accessibilityLabel={t('bodyWeight.nextDay')}
             disabled={isToday}
+            onPress={() => shiftDay(1)}
           />
         </View>
         <NumberInput
@@ -156,7 +162,7 @@ export default function BodyWeightScreen() {
           increaseLabel={t('bodyWeight.increase')}
         />
         {error ? (
-          <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+          <Text accessibilityRole="alert" style={[typography.body, styles.center, { color: colors.danger }]}>
             {error}
           </Text>
         ) : null}
@@ -173,104 +179,73 @@ export default function BodyWeightScreen() {
             <TrendChart
               values={chartEntries.map((entry) => displayWeight(entry.weightKg, unit))}
               secondaryValues={average.map((value) => displayWeight(value, unit))}
-              primaryColor={colors.textSecondary}
-              secondaryColor={colors.tint}
+              primaryColor={colors.textMuted}
+              secondaryColor={colors.text}
               startLabel={formatShortDate(parseDateKey(chartEntries[0].date))}
               endLabel={formatShortDate(parseDateKey(chartEntries.at(-1)!.date))}
             />
             <View style={styles.legend}>
-              <LegendItem color={colors.textSecondary} label={t('bodyWeight.daily')} thin />
-              <LegendItem color={colors.tint} label={t('bodyWeight.average')} />
+              <LegendItem color={colors.textMuted} label={t('bodyWeight.daily')} thin />
+              <LegendItem color={colors.text} label={t('bodyWeight.average')} />
             </View>
           </>
         ) : (
-          <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('bodyWeight.needTwo')}</Text>
+          <Text style={[typography.body, { color: colors.textMuted }]}>{t('bodyWeight.needTwo')}</Text>
         )}
       </Card>
 
       {recent.length > 0 ? (
         <Card title={t('bodyWeight.recent')} subtitle={t('bodyWeight.tapToDelete')}>
-          {recent.map((entry) => (
-            <Pressable
-              key={entry.id}
-              accessibilityRole="button"
-              accessibilityHint={t('bodyWeight.tapToDelete')}
-              onPress={() => confirmDelete(entry)}
-              style={({ pressed }) => [styles.entryRow, pressed && { backgroundColor: colors.fill }]}>
-              <Text style={[styles.entryDate, { color: colors.text }]}>
-                {formatDate(parseDateKey(entry.date))}
-              </Text>
-              <Text style={[styles.entryValue, { color: colors.text }]}>
-                {displayWeight(entry.weightKg, unit)} {unitLabel}
-              </Text>
-            </Pressable>
-          ))}
+          <View>
+            {recent.map((entry, index) => (
+              <Pressable
+                key={entry.id}
+                accessibilityRole="button"
+                accessibilityHint={t('bodyWeight.tapToDelete')}
+                onPress={() => confirmDelete(entry)}
+                style={({ pressed }) => [
+                  styles.entryRow,
+                  index > 0 && { borderTopColor: colors.border, borderTopWidth: hairline },
+                  pressed && styles.pressed,
+                ]}>
+                <Text style={[typography.body, { color: colors.text }]}>
+                  {formatDate(parseDateKey(entry.date))}
+                </Text>
+                <Text style={[typography.statValue, styles.numbers, { color: colors.text }]}>
+                  {displayWeight(entry.weightKg, unit)} {unitLabel}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         </Card>
       ) : null}
     </Screen>
   );
 }
 
-type DayButtonProps = { symbol: string; label: string; onPress: () => void; disabled?: boolean };
-
-function DayButton({ symbol, label, onPress, disabled = false }: DayButtonProps) {
-  const colors = useThemeColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.dayButton,
-        { backgroundColor: colors.fill },
-        (pressed || disabled) && styles.dimmed,
-      ]}>
-      <Text style={[styles.daySymbol, { color: colors.tint }]}>{symbol}</Text>
-    </Pressable>
-  );
-}
-
 function LegendItem({ color, label, thin }: { color: string; label: string; thin?: boolean }) {
-  const colors = useThemeColors();
+  const { colors, typography } = useTheme();
   return (
     <View style={styles.legendItem}>
       <View style={[styles.legendLine, { backgroundColor: color, height: thin ? 2 : 4 }]} />
-      <Text style={[styles.legendText, { color: colors.textSecondary }]}>{label}</Text>
+      <Text style={[typography.caption, { color: colors.textMuted }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  error: { fontSize: 15, textAlign: 'center' },
+  center: { textAlign: 'center' },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dayText: { flex: 1, alignItems: 'center', gap: 2 },
-  dayTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  daySubtitle: { fontSize: 14, textAlign: 'center' },
-  dayButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  daySymbol: { fontSize: 28, fontWeight: '600' },
-  dimmed: { opacity: 0.35 },
-  hint: { fontSize: 15 },
   legend: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendLine: { width: 20, borderRadius: 2 },
-  legendText: { fontSize: 13 },
   entryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    minHeight: 44,
-    paddingHorizontal: 4,
-    borderRadius: 8,
+    minHeight: 48,
   },
-  entryDate: { fontSize: 16 },
-  entryValue: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  pressed: { opacity: 0.6 },
+  numbers: { fontVariant: ['tabular-nums'] },
 });

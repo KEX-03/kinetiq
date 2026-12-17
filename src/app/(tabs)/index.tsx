@@ -1,13 +1,14 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
+import { ScreenHeader } from '@/components/screen-header';
 import { useActiveWorkout } from '@/features/workouts/active-workout-provider';
-import { formatClockTime } from '@/utils/time';
+import { formatClockTime, formatLongDate } from '@/utils/time';
 
 /** Reopen an unfinished workout once per app launch, not every time Today is shown. */
 let checkedForResume = false;
@@ -20,6 +21,9 @@ export default function TodayScreen() {
   const { t } = useTranslation();
   const { activeWorkout, startWorkout } = useActiveWorkout();
   const [starting, setStarting] = useState(false);
+  // Header date; refreshed when the tab is shown so it rolls over after midnight.
+  const [now, setNow] = useState(() => Date.now());
+  useFocusEffect(useCallback(() => setNow(Date.now()), []));
 
   useEffect(() => {
     if (checkedForResume) return;
@@ -41,14 +45,16 @@ export default function TodayScreen() {
 
   return (
     <Screen>
+      <ScreenHeader label={formatLongDate(now)} title={t('today.title')} />
       {activeWorkout ? (
         <Card
+          variant="filled"
           title={t('today.inProgress')}
           subtitle={t('workout.startedAt', { time: formatClockTime(activeWorkout.startedAt) })}>
           <Button title={t('today.resumeWorkout')} onPress={() => openWorkout(activeWorkout.id)} />
         </Card>
       ) : (
-        <Card title={t('today.title')} subtitle={t('today.subtitle')}>
+        <Card variant="filled" title={t('today.subtitle')}>
           <Button title={t('today.startWorkout')} onPress={start} disabled={starting} />
         </Card>
       )}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 
-import { useThemeColors } from './theme';
+import { useTheme } from '@/theme/use-theme';
 
 const SECTIONS = 4;
 const Y_LABEL_WIDTH = 44;
@@ -54,7 +54,7 @@ export function TrendChart({
   secondaryColor,
   height = 180,
 }: TrendChartProps) {
-  const colors = useThemeColors();
+  const { colors, typography } = useTheme();
   const [width, setWidth] = useState(0);
 
   const all = [...values, ...(secondaryValues ?? [])];
@@ -82,17 +82,17 @@ export function TrendChart({
           noOfSections={SECTIONS}
           formatYLabel={(label) => formatAxis(Number(label) + offset)}
           yAxisLabelWidth={Y_LABEL_WIDTH}
-          yAxisTextStyle={[styles.axisText, { color: colors.textSecondary }]}
+          yAxisTextStyle={[typography.caption, styles.axisText, { color: colors.textMuted }]}
           yAxisThickness={0}
           xAxisThickness={1}
-          xAxisColor={colors.fill}
+          xAxisColor={colors.border}
           rulesType="solid"
-          rulesColor={colors.fill}
-          color1={primaryColor ?? colors.tint}
-          color2={secondaryColor ?? colors.pr}
+          rulesColor={colors.border}
+          color1={primaryColor ?? colors.text}
+          color2={secondaryColor ?? colors.textMuted}
           thickness1={secondaryValues ? 1.5 : 3}
           thickness2={3}
-          dataPointsColor1={primaryColor ?? colors.tint}
+          dataPointsColor1={primaryColor ?? colors.text}
           dataPointsRadius={values.length > 40 ? 0 : 3.5}
           hideDataPoints2
           disableScroll
@@ -102,14 +102,14 @@ export function TrendChart({
         <View style={{ height: height + 30 }} />
       )}
       <View style={[styles.dates, { paddingLeft: Y_LABEL_WIDTH }]}>
-        <Text style={[styles.axisText, { color: colors.textSecondary }]}>{startLabel}</Text>
-        <Text style={[styles.axisText, { color: colors.textSecondary }]}>{endLabel}</Text>
+        <Text style={[typography.caption, styles.axisText, { color: colors.textMuted }]}>{startLabel}</Text>
+        <Text style={[typography.caption, styles.axisText, { color: colors.textMuted }]}>{endLabel}</Text>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  axisText: { fontSize: 12 },
+  axisText: { fontSize: 12, lineHeight: 16 },
   dates: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
 });

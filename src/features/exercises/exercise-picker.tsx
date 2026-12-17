@@ -6,9 +6,10 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { ScreenHeader } from '@/components/screen-header';
 import { TextField } from '@/components/text-field';
-import { useThemeColors } from '@/components/theme';
 import { RestTimerBar } from '@/features/timer/rest-timer-bar';
+import { useTheme } from '@/theme/use-theme';
 
 import {
   listExercises,
@@ -28,8 +29,6 @@ type ExercisePickerProps = {
    * already starts below the status bar, so modals pass ANDROID_TOP_EDGES instead.
    */
   topEdges?: Edge[];
-  /** Use raised-surface colors (lighter in dark mode), for when shown as a modal sheet. */
-  elevated?: boolean;
   /** Content that scrolls above the exercise list (e.g. a link to body weight). */
   listHeader?: ReactElement;
   onSelect: (exercise: Exercise) => void;
@@ -41,13 +40,12 @@ type ExercisePickerProps = {
 export function ExercisePicker({
   title,
   topEdges = ['top'],
-  elevated = false,
   listHeader,
   onSelect,
   onCreate,
 }: ExercisePickerProps) {
   const { t } = useTranslation();
-  const colors = useThemeColors({ elevated });
+  const { colors, typography, spacing } = useTheme();
   const [exercises, setExercises] = useState<Exercise[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -76,12 +74,10 @@ export function ExercisePicker({
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <SafeAreaView edges={topEdges} style={styles.header}>
-        {title ? (
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-            {title}
-          </Text>
-        ) : null}
+      <SafeAreaView
+        edges={topEdges}
+        style={[styles.header, { paddingHorizontal: spacing.screen, gap: spacing.group }]}>
+        {title ? <ScreenHeader title={title} /> : null}
         <View style={styles.searchRow}>
           <TextField
             containerStyle={styles.search}
@@ -121,9 +117,7 @@ export function ExercisePicker({
       <FlatList
         data={visible}
         keyExtractor={(exercise) => exercise.id}
-        renderItem={({ item }) => (
-          <ExerciseRow exercise={item} elevated={elevated} onPress={() => onSelect(item)} />
-        )}
+        renderItem={({ item }) => <ExerciseRow exercise={item} onPress={() => onSelect(item)} />}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={listHeader}
         keyboardShouldPersistTaps="handled"
@@ -131,8 +125,8 @@ export function ExercisePicker({
         contentInsetAdjustmentBehavior="automatic"
         ListEmptyComponent={
           exercises === null ? undefined : (
-            <View style={styles.empty}>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            <View style={[styles.empty, { padding: spacing.screen }]}>
+              <Text style={[typography.body, styles.center, { color: colors.textMuted }]}>
                 {loadError ? t('exercises.loadError') : t('exercises.noResults')}
               </Text>
               {loadError ? null : (
@@ -154,65 +148,47 @@ export function ExercisePicker({
   );
 }
 
-type ExerciseRowProps = { exercise: Exercise; elevated: boolean; onPress: () => void };
+type ExerciseRowProps = { exercise: Exercise; onPress: () => void };
 
-function ExerciseRow({ exercise, elevated, onPress }: ExerciseRowProps) {
+function ExerciseRow({ exercise, onPress }: ExerciseRowProps) {
   const { t } = useTranslation();
-  const colors = useThemeColors({ elevated });
-  const details = `${t(`muscleGroups.${exercise.muscleGroup}`)} · ${t(`equipment.${exercise.equipment}`)}`;
+  const { colors, typography, spacing } = useTheme();
+  // DESIGN.md: no coloured badges, so "Custom" / "Variation" joins the metadata line.
+  const kind = exercise.variationOf
+    ? t('exercises.variationBadge')
+    : exercise.isCustom
+      ? t('exercises.customBadge')
+      : null;
+  const details = [t(`muscleGroups.${exercise.muscleGroup}`), t(`equipment.${exercise.equipment}`), kind]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.fill : colors.card }]}>
-      <View style={styles.rowText}>
-        <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
-          {exercise.name}
-        </Text>
-        <Text style={[styles.details, { color: colors.textSecondary }]}>{details}</Text>
-      </View>
-      {exercise.isCustom ? (
-        <Text style={[styles.badge, { color: colors.tint, backgroundColor: colors.fill }]}>
-          {exercise.variationOf ? t('exercises.variationBadge') : t('exercises.customBadge')}
-        </Text>
-      ) : null}
+      style={({ pressed }) => [styles.row, { paddingHorizontal: spacing.screen }, pressed && styles.pressed]}>
+      <Text style={[typography.statValue, { color: colors.text }]} numberOfLines={2}>
+        {exercise.name}
+      </Text>
+      <Text style={[typography.caption, { color: colors.textMuted }]}>{details}</Text>
     </Pressable>
   );
 }
 
 function Separator() {
-  const colors = useThemeColors();
-  return <View style={[styles.separator, { backgroundColor: colors.fill }]} />;
+  const { colors, hairline, spacing } = useTheme();
+  return <View style={{ height: hairline, marginLeft: spacing.screen, backgroundColor: colors.border }} />;
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, gap: 12 },
-  title: { fontSize: 22, fontWeight: '700' },
+  header: { paddingTop: 16, paddingBottom: 16 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   search: { flex: 1 },
   chips: { gap: 8 },
-  row: {
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  rowText: { flex: 1, gap: 2 },
-  name: { fontSize: 17, fontWeight: '600' },
-  details: { fontSize: 14 },
-  badge: {
-    fontSize: 12,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
-  empty: { padding: 24, gap: 16, alignItems: 'center' },
-  emptyText: { fontSize: 16, textAlign: 'center' },
+  row: { minHeight: 64, paddingVertical: 10, justifyContent: 'center', gap: 2 },
+  pressed: { opacity: 0.6 },
+  empty: { gap: 16, alignItems: 'center' },
+  center: { textAlign: 'center' },
 });

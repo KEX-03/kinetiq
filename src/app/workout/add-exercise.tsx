@@ -17,7 +17,6 @@ export default function AddExerciseScreen() {
     <ExercisePicker
       title={t('workout.addExercise')}
       topEdges={ANDROID_TOP_EDGES}
-      elevated
       onSelect={async (exercise) => {
         if (adding) return;
         setAdding(true);

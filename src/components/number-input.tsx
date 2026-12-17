@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useTheme } from '@/theme/use-theme';
 import { parseDecimal } from '@/utils/units';
 
-import { useThemeColors } from './theme';
+import { StepButton } from './stepper';
 
 type NumberInputProps = {
   /** Text in the field. Kept as a string so partial input like "62." isn't lost. */
@@ -29,7 +30,7 @@ export function NumberInput({
   increaseLabel,
   allowDecimals = false,
 }: NumberInputProps) {
-  const colors = useThemeColors();
+  const { colors, typography, radius } = useTheme();
 
   function bump(direction: 1 | -1) {
     const current = parseDecimal(value) ?? 0;
@@ -40,7 +41,7 @@ export function NumberInput({
   return (
     <View style={styles.container}>
       <View style={styles.row}>
-        <StepButton symbol="−" label={decreaseLabel} onPress={() => bump(-1)} />
+        <StepButton symbol="−" accessibilityLabel={decreaseLabel} disabled={false} onPress={() => bump(-1)} />
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -48,57 +49,31 @@ export function NumberInput({
           selectTextOnFocus
           accessibilityLabel={label}
           placeholder="0"
-          placeholderTextColor={colors.textSecondary}
-          style={[styles.input, { color: colors.text, backgroundColor: colors.fill }]}
+          placeholderTextColor={colors.textMuted}
+          style={[
+            typography.heading,
+            styles.input,
+            { color: colors.text, backgroundColor: colors.surface, borderRadius: radius.media },
+          ]}
         />
-        <StepButton symbol="+" label={increaseLabel} onPress={() => bump(1)} />
+        <StepButton symbol="+" accessibilityLabel={increaseLabel} disabled={false} onPress={() => bump(1)} />
       </View>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
+      <Text style={[typography.label, styles.label, { color: colors.textMuted }]}>{label}</Text>
     </View>
   );
 }
 
-function StepButton({ symbol, label, onPress }: { symbol: string; label: string; onPress: () => void }) {
-  const colors = useThemeColors();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: colors.fill },
-        pressed && styles.pressed,
-      ]}>
-      <Text style={[styles.symbol, { color: colors.tint }]}>{symbol}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: { gap: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  container: { gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
     flex: 1,
     minWidth: 56,
-    height: 52,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    fontSize: 22,
-    fontWeight: '700',
+    height: 56,
+    paddingVertical: 0,
+    lineHeight: undefined,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
-  button: {
-    width: 48,
-    height: 52,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { opacity: 0.6 },
-  symbol: { fontSize: 26, fontWeight: '600' },
-  label: { fontSize: 13, fontWeight: '500', textAlign: 'center' },
+  label: { textAlign: 'center' },
 });

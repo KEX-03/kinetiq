@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useThemeColors } from '@/components/theme';
+import { useTheme } from '@/theme/use-theme';
 import { formatDuration } from '@/utils/time';
 
 import { useRestTimer } from './rest-timer-provider';
@@ -14,7 +14,7 @@ const TICK_MS = 250;
 /** Compact countdown pinned to the bottom of every screen while resting. */
 export function RestTimerBar() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors, typography, spacing, hairline } = useTheme();
   const { timer, adjustRest, skipRest } = useRestTimer();
   const [now, setNow] = useState(() => Date.now());
 
@@ -31,17 +31,19 @@ export function RestTimerBar() {
   const remaining = formatDuration(Math.ceil(remainingMs / 1000));
 
   return (
-    <SafeAreaView edges={['bottom']} style={[styles.root, { backgroundColor: colors.card }]}>
-      <View style={[styles.track, { backgroundColor: colors.fill }]}>
-        <View style={[styles.fill, { backgroundColor: colors.tint, width: `${progress * 100}%` }]} />
+    <SafeAreaView
+      edges={['bottom']}
+      style={{ backgroundColor: colors.background, borderTopWidth: hairline, borderTopColor: colors.border }}>
+      <View style={[styles.track, { backgroundColor: colors.border }]}>
+        <View style={[styles.fill, { backgroundColor: colors.accent, width: `${progress * 100}%` }]} />
       </View>
-      <View style={styles.row}>
+      <View style={[styles.row, { paddingHorizontal: spacing.screen }]}>
         <View
           style={styles.time}
           accessible
           accessibilityLabel={t('timer.remainingLabel', { time: remaining })}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('timer.rest')}</Text>
-          <Text style={[styles.countdown, { color: colors.text }]}>{remaining}</Text>
+          <Text style={[typography.label, { color: colors.textMuted }]}>{t('timer.rest')}</Text>
+          <Text style={[typography.title, styles.countdown, { color: colors.text }]}>{remaining}</Text>
         </View>
         <BarButton
           title={t('timer.minus', { seconds: ADJUST_SECONDS })}
@@ -67,7 +69,7 @@ type BarButtonProps = {
 };
 
 function BarButton({ title, accessibilityLabel, onPress, emphasized }: BarButtonProps) {
-  const colors = useThemeColors();
+  const { colors, typography, radius, tapTarget } = useTheme();
 
   return (
     <Pressable
@@ -76,31 +78,31 @@ function BarButton({ title, accessibilityLabel, onPress, emphasized }: BarButton
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: emphasized ? colors.tint : colors.fill },
+        { height: tapTarget.button, borderRadius: radius.pill },
+        emphasized
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { borderColor: colors.borderStrong },
         pressed && styles.pressed,
       ]}>
-      <Text style={[styles.buttonText, { color: emphasized ? colors.onTint : colors.tint }]}>{title}</Text>
+      <Text style={[typography.bodyStrong, { color: emphasized ? colors.onPrimary : colors.text }]}>
+        {title}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { boxShadow: '0 -1px 6px rgba(0,0,0,0.12)' },
   track: { height: 4 },
   fill: { height: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  time: { flex: 1 },
-  label: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
-  countdown: { fontSize: 26, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
+  time: { flex: 1, gap: 2 },
+  countdown: { fontVariant: ['tabular-nums'] },
   button: {
     minWidth: 56,
-    height: 48,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderCurve: 'continuous',
+    paddingHorizontal: 14,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
-  buttonText: { fontSize: 16, fontWeight: '700' },
 });

@@ -1,22 +1,37 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type ViewProps } from 'react-native';
 
-import { useThemeColors } from './theme';
+import { useTheme } from '@/theme/use-theme';
 
 type CardProps = ViewProps & {
   title?: string;
   subtitle?: string;
+  /**
+   * plain (default): a section on the screen background, separated by whitespace.
+   * filled: a `surface` module with rounded corners, for the one thing that matters most.
+   */
+  variant?: 'plain' | 'filled';
   children?: ReactNode;
 };
 
-export function Card({ title, subtitle, children, style, ...rest }: CardProps) {
-  const colors = useThemeColors();
+/** A screen section with an optional heading. */
+export function Card({ title, subtitle, variant = 'plain', children, style, ...rest }: CardProps) {
+  const { colors, typography, spacing, radius } = useTheme();
+  const filled = variant === 'filled';
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.card }, style]} {...rest}>
-      {title ? <Text style={[styles.title, { color: colors.text }]}>{title}</Text> : null}
-      {subtitle ? (
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
+    <View
+      style={[
+        { gap: spacing.group },
+        filled && { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.card },
+        style,
+      ]}
+      {...rest}>
+      {title || subtitle ? (
+        <View style={styles.header}>
+          {title ? <Text style={[typography.heading, { color: colors.text }]}>{title}</Text> : null}
+          {subtitle ? <Text style={[typography.body, { color: colors.textMuted }]}>{subtitle}</Text> : null}
+        </View>
       ) : null}
       {children}
     </View>
@@ -24,12 +39,5 @@ export function Card({ title, subtitle, children, style, ...rest }: CardProps) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 16,
-    gap: 12,
-    borderRadius: 16,
-    borderCurve: 'continuous',
-  },
-  title: { fontSize: 20, fontWeight: '700' },
-  subtitle: { fontSize: 15 },
+  header: { gap: 4 },
 });

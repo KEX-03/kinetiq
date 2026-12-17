@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useThemeColors } from './theme';
+import { fonts } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -10,15 +11,16 @@ type SegmentedControlProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
+/** Equal-width pills. Active: primary fill. Inactive: hairline outline. */
 export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
 }: SegmentedControlProps<T>) {
-  const colors = useThemeColors();
+  const { colors, typography, radius, tapTarget } = useTheme();
 
   return (
-    <View accessibilityRole="radiogroup" style={[styles.track, { backgroundColor: colors.fill }]}>
+    <View accessibilityRole="radiogroup" style={styles.row}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -27,8 +29,20 @@ export function SegmentedControl<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.segment, selected && { backgroundColor: colors.tint }]}>
-            <Text style={[styles.label, { color: selected ? colors.onTint : colors.text }]}>
+            style={({ pressed }) => [
+              styles.segment,
+              { minHeight: tapTarget.button, borderRadius: radius.pill },
+              selected
+                ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                : { borderColor: colors.border },
+              pressed && styles.pressed,
+            ]}>
+            <Text
+              style={[
+                typography.bodyStrong,
+                { color: selected ? colors.onPrimary : colors.text },
+                !selected && { fontFamily: fonts.medium },
+              ]}>
               {option.label}
             </Text>
           </Pressable>
@@ -39,14 +53,7 @@ export function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderRadius: 12, borderCurve: 'continuous', padding: 3 },
-  segment: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: 10,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: { fontSize: 16, fontWeight: '600' },
+  row: { flexDirection: 'row', gap: 8 },
+  segment: { flex: 1, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
 });

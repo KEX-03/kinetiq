@@ -26,6 +26,11 @@ export function formatShortDate(ms: number): string {
   return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
+/** Weekday and date in the device's locale, e.g. "Wednesday, 25 November" (screen header labels). */
+export function formatLongDate(ms: number): string {
+  return new Date(ms).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
 /** Local calendar day as YYYY-MM-DD (not UTC, so late-evening entries stay on the right day). */
 export function localDateKey(date: Date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');

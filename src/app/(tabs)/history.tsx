@@ -5,16 +5,17 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ANDROID_TOP_EDGES } from '@/components/screen';
-import { useThemeColors } from '@/components/theme';
+import { ScreenHeader } from '@/components/screen-header';
 import { useSettings } from '@/features/settings/settings-provider';
 import { RestTimerBar } from '@/features/timer/rest-timer-bar';
 import { listFinishedWorkouts, type WorkoutSummary } from '@/features/workouts/workout-store';
+import { useTheme } from '@/theme/use-theme';
 import { formatClockTime, formatDate, minutesBetween } from '@/utils/time';
 import { displayWeight } from '@/utils/units';
 
 export default function HistoryScreen() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors, typography, spacing } = useTheme();
   const [workouts, setWorkouts] = useState<WorkoutSummary[] | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -40,14 +41,17 @@ export default function HistoryScreen() {
         data={workouts ?? []}
         keyExtractor={(workout) => workout.id}
         renderItem={({ item }) => <WorkoutRow workout={item} />}
+        ItemSeparatorComponent={Hairline}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={{ padding: spacing.screen }}
         ListHeaderComponent={
-          <Text style={[styles.heading, { color: colors.text }]}>{t('history.title')}</Text>
+          <View style={{ marginBottom: spacing.small }}>
+            <ScreenHeader title={t('history.title')} />
+          </View>
         }
         ListEmptyComponent={
           workouts === null && !loadError ? undefined : (
-            <Text style={[styles.empty, { color: colors.textSecondary }]}>
+            <Text style={[typography.body, styles.empty, { color: colors.textMuted }]}>
               {loadError ? t('history.loadError') : t('history.empty')}
             </Text>
           )
@@ -58,9 +62,14 @@ export default function HistoryScreen() {
   );
 }
 
+function Hairline() {
+  const { colors, hairline } = useTheme();
+  return <View style={{ height: hairline, backgroundColor: colors.border }} />;
+}
+
 function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors, typography } = useTheme();
   const { settings } = useSettings();
   const unit = settings.weightUnit;
   const volume = displayWeight(workout.volumeKg, unit, 0).toLocaleString();
@@ -69,17 +78,19 @@ function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
     <Pressable
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/workout/[id]', params: { id: workout.id } })}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.fill : colors.card }]}>
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.rowTop}>
-        <Text style={[styles.date, { color: colors.text }]}>{formatDate(workout.startedAt)}</Text>
-        <Text style={[styles.meta, { color: colors.textSecondary }]}>
+        <Text style={[typography.statValue, styles.date, { color: colors.text }]}>
+          {formatDate(workout.startedAt)}
+        </Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>
           {t('history.timeAndDuration', {
             time: formatClockTime(workout.startedAt),
             minutes: minutesBetween(workout.startedAt, workout.finishedAt),
           })}
         </Text>
       </View>
-      <Text style={[styles.meta, { color: colors.textSecondary }]}>
+      <Text style={[typography.caption, { color: colors.textMuted }]}>
         {[
           t('history.exerciseCount', { count: workout.exerciseCount }),
           t('history.setCount', { count: workout.setCount }),
@@ -92,11 +103,9 @@ function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: 16, gap: 12 },
-  heading: { fontSize: 34, fontWeight: '700', marginBottom: 4 },
-  empty: { fontSize: 16, textAlign: 'center', paddingVertical: 32 },
-  row: { padding: 16, borderRadius: 16, borderCurve: 'continuous', gap: 6, minHeight: 72 },
+  empty: { textAlign: 'center', paddingVertical: 32 },
+  row: { paddingVertical: 16, gap: 4, minHeight: 72, justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  date: { fontSize: 17, fontWeight: '700', flexShrink: 1 },
-  meta: { fontSize: 15 },
+  date: { flexShrink: 1 },
 });

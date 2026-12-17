@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { useThemeColors } from './theme';
+import { useTheme } from '@/theme/use-theme';
 
 type TextFieldProps = TextInputProps & {
   label?: string;
@@ -17,14 +17,24 @@ type TextFieldProps = TextInputProps & {
 };
 
 export function TextField({ label, style, containerStyle, ...rest }: TextFieldProps) {
-  const colors = useThemeColors();
+  const { colors, typography, radius, tapTarget } = useTheme();
 
   return (
     <View style={[styles.container, containerStyle]}>
-      {label ? <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text> : null}
+      {label ? <Text style={[typography.label, { color: colors.textMuted }]}>{label}</Text> : null}
       <TextInput
-        placeholderTextColor={colors.textSecondary}
-        style={[styles.input, { color: colors.text, backgroundColor: colors.fill }, style]}
+        placeholderTextColor={colors.textMuted}
+        style={[
+          typography.statValue,
+          styles.input,
+          {
+            minHeight: tapTarget.button,
+            borderRadius: radius.pill,
+            color: colors.text,
+            backgroundColor: colors.surface,
+          },
+          style,
+        ]}
         {...rest}
       />
     </View>
@@ -32,12 +42,7 @@ export function TextField({ label, style, containerStyle, ...rest }: TextFieldPr
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '500' },
-  input: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    fontSize: 17,
-  },
+  container: { gap: 8 },
+  // lineHeight would push single-line text off-centre on Android; the field's height sets it.
+  input: { paddingHorizontal: 20, paddingVertical: 0, lineHeight: undefined },
 });

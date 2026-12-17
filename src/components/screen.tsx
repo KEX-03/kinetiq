@@ -4,7 +4,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { RestTimerBar } from '@/features/timer/rest-timer-bar';
 
-import { useThemeColors } from './theme';
+import { useTheme } from '@/theme/use-theme';
 
 /**
  * iOS insets scroll content automatically (contentInsetAdjustmentBehavior). Android needs an
@@ -15,7 +15,7 @@ export const ANDROID_TOP_EDGES: Edge[] = Platform.OS === 'android' ? ['top'] : [
 
 /** Scrollable screen body with the app background and standard padding. */
 export function Screen({ children }: { children: ReactNode }) {
-  const colors = useThemeColors();
+  const { colors, spacing } = useTheme();
 
   return (
     <SafeAreaView edges={ANDROID_TOP_EDGES} style={[styles.root, { backgroundColor: colors.background }]}>
@@ -24,7 +24,7 @@ export function Screen({ children }: { children: ReactNode }) {
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
-        contentContainerStyle={styles.content}>
+        contentContainerStyle={[styles.content, { padding: spacing.screen, gap: spacing.section }]}>
         {children}
       </ScrollView>
       <RestTimerBar />
@@ -34,5 +34,5 @@ export function Screen({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: 16, gap: 16 },
+  content: { paddingBottom: 40 },
 });

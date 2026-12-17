@@ -7,11 +7,11 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { NumberInput } from '@/components/number-input';
-import { useThemeColors } from '@/components/theme';
 import { celebratePr } from '@/features/progress/celebrate';
 import { findPrs, type PrKind } from '@/features/progress/records';
 import { useSettings } from '@/features/settings/settings-provider';
 import { useRestTimer } from '@/features/timer/rest-timer-provider';
+import { useTheme } from '@/theme/use-theme';
 import { displayWeight, parseDecimal, toKg, weightStep, type WeightUnit } from '@/utils/units';
 
 import {
@@ -59,7 +59,7 @@ export function ExerciseBlock({
   onChanged,
 }: ExerciseBlockProps) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors, typography, radius, hairline } = useTheme();
   const { settings } = useSettings();
   const { startRest } = useRestTimer();
   const unitLabel = t(`units.${unit}`);
@@ -211,12 +211,17 @@ export function ExerciseBlock({
   const entryPrevious = editing ? item.previous[editing.index] : item.previous[item.sets.length];
   const weightLabel = isBodyweight ? t('workout.addedWeight', { unit: unitLabel }) : unitLabel;
 
+  // The block being logged into is the screen's one filled module; the rest sit on the background.
+  const highlighted = expanded && isActive;
+  // Edited set row: contrast with whatever the block sits on.
+  const editingFill = highlighted ? colors.background : colors.surface;
+
   return (
-    <Card style={expanded && isActive ? { borderWidth: 2, borderColor: colors.tint } : undefined}>
+    <Card variant={highlighted ? 'filled' : 'plain'}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="link"
-          style={styles.titleButton}
+          style={({ pressed }) => [styles.titleButton, pressed && styles.pressed]}
           onPress={() =>
             router.push({
               pathname: '/exercise/[id]',
@@ -224,7 +229,8 @@ export function ExerciseBlock({
               params: isActive ? { id: item.exercise.id, workoutId } : { id: item.exercise.id },
             })
           }>
-          <Text style={[styles.title, { color: colors.tint }]}>{item.exercise.name}</Text>
+          <Text style={[typography.heading, styles.title, { color: colors.text }]}>{item.exercise.name}</Text>
+          <Text style={[typography.heading, { color: colors.textMuted }]}>›</Text>
         </Pressable>
         {isActive ? (
           <Pressable
@@ -232,22 +238,22 @@ export function ExerciseBlock({
             accessibilityLabel={t('workout.removeExercise')}
             onPress={confirmRemoveExercise}
             hitSlop={8}
-            style={styles.removeButton}>
-            <Text style={[styles.removeText, { color: colors.danger }]}>{t('workout.remove')}</Text>
+            style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
+            <Text style={[typography.bodyStrong, { color: colors.danger }]}>{t('workout.remove')}</Text>
           </Pressable>
         ) : null}
       </View>
 
       {item.sets.length > 0 ? (
         <View>
-          <View style={styles.tableRow}>
-            <Text style={[styles.colSet, styles.headerCell, { color: colors.textSecondary }]}>
+          <View style={[styles.tableRow, styles.headerRow, { borderBottomColor: colors.border, borderBottomWidth: hairline }]}>
+            <Text style={[typography.label, styles.colSet, { color: colors.textMuted }]}>
               {t('workout.colSet')}
             </Text>
-            <Text style={[styles.colWide, styles.headerCell, { color: colors.textSecondary }]}>
+            <Text style={[typography.label, styles.colWide, { color: colors.textMuted }]}>
               {t('workout.colPrevious')}
             </Text>
-            <Text style={[styles.colWide, styles.headerCell, { color: colors.textSecondary }]}>
+            <Text style={[typography.label, styles.colWide, { color: colors.textMuted }]}>
               {t('workout.colWeightReps', { unit: unitLabel })}
             </Text>
           </View>
@@ -260,20 +266,22 @@ export function ExerciseBlock({
               style={[
                 styles.tableRow,
                 styles.setRow,
-                editing?.set.id === set.id && { backgroundColor: colors.fill },
+                { borderRadius: radius.media },
+                editing?.set.id === set.id && { backgroundColor: editingFill },
               ]}>
-              <Text style={[styles.colSet, styles.cell, { color: colors.text }]}>{index + 1}</Text>
-              <Text style={[styles.colWide, styles.cell, { color: colors.textSecondary }]}>
+              <Text style={[typography.statValue, styles.colSet, styles.numbers, { color: colors.textMuted }]}>
+                {index + 1}
+              </Text>
+              <Text style={[typography.body, styles.colWide, styles.numbers, { color: colors.textMuted }]}>
                 {formatSet(item.previous[index])}
               </Text>
               <View style={[styles.colWide, styles.resultCell]}>
-                <Text style={[styles.cell, styles.bold, { color: colors.text }]}>{formatSet(set)}</Text>
+                <Text style={[typography.statValue, styles.numbers, { color: colors.text }]}>{formatSet(set)}</Text>
                 {item.prsBySetId[set.id]?.length ? (
-                  <Text
-                    accessibilityLabel={t('pr.badgeLabel')}
-                    style={[styles.prBadge, { color: colors.pr, backgroundColor: colors.prFill }]}>
-                    {t('pr.badge')}
-                  </Text>
+                  <View accessible accessibilityLabel={t('pr.badgeLabel')} style={styles.prMark}>
+                    <View style={[styles.prDot, { backgroundColor: colors.accent }]} />
+                    <Text style={[typography.label, { color: colors.text }]}>{t('pr.badge')}</Text>
+                  </View>
                 ) : null}
               </View>
             </Pressable>
@@ -284,19 +292,22 @@ export function ExerciseBlock({
       {newPrs.length > 0 ? (
         <View
           accessibilityRole="alert"
-          style={[styles.celebration, { backgroundColor: colors.prFill }]}>
-          <Text style={[styles.celebrationTitle, { color: colors.pr }]}>{t('pr.newTitle')}</Text>
-          <Text style={[styles.celebrationText, { color: colors.text }]}>
+          style={[styles.celebration, { borderColor: colors.border, borderRadius: radius.media }]}>
+          <View style={styles.prMark}>
+            <View style={[styles.prDot, { backgroundColor: colors.accent }]} />
+            <Text style={[typography.label, { color: colors.text }]}>{t('pr.newTitle')}</Text>
+          </View>
+          <Text style={[typography.statValue, { color: colors.text }]}>
             {newPrs.map((kind) => t(`pr.kinds.${kind}`)).join(' · ')}
           </Text>
         </View>
       ) : null}
 
       {showEntry ? (
-        <View style={[styles.entry, { borderTopColor: colors.fill }]}>
+        <View style={[styles.entry, { borderTopColor: colors.border, borderTopWidth: hairline }]}>
           <View style={styles.entryHeader}>
-            <Text style={[styles.entryTitle, { color: colors.text }]}>{entryTitle}</Text>
-            <Text style={[styles.entryPrevious, { color: colors.textSecondary }]}>
+            <Text style={[typography.subheading, { color: colors.text }]}>{entryTitle}</Text>
+            <Text style={[typography.caption, styles.entryPrevious, { color: colors.textMuted }]}>
               {t('workout.previousValue', { value: formatSet(entryPrevious) })}
             </Text>
           </View>
@@ -320,7 +331,7 @@ export function ExerciseBlock({
           />
 
           {error ? (
-            <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+            <Text accessibilityRole="alert" style={[typography.body, styles.center, { color: colors.danger }]}>
               {error}
             </Text>
           ) : null}
@@ -363,34 +374,24 @@ export function ExerciseBlock({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  titleButton: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  title: { fontSize: 20, fontWeight: '700' },
+  titleButton: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { flexShrink: 1 },
   removeButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-  removeText: { fontSize: 15, fontWeight: '600' },
-  tableRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
-  setRow: { minHeight: 44, borderRadius: 8 },
+  pressed: { opacity: 0.6 },
+  tableRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  headerRow: { paddingBottom: 8 },
+  setRow: { minHeight: 48 },
   colSet: { width: 40 },
   colWide: { flex: 1 },
-  headerCell: { fontSize: 13, fontWeight: '600', paddingBottom: 4 },
-  cell: { fontSize: 17, fontVariant: ['tabular-nums'] },
-  bold: { fontWeight: '600' },
-  resultCell: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  prBadge: {
-    fontSize: 11,
-    fontWeight: '800',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  celebration: { padding: 12, borderRadius: 12, borderCurve: 'continuous', gap: 2 },
-  celebrationTitle: { fontSize: 17, fontWeight: '800' },
-  celebrationText: { fontSize: 15, fontWeight: '500' },
-  entry: { gap: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  numbers: { fontVariant: ['tabular-nums'] },
+  resultCell: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  prMark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  prDot: { width: 7, height: 7, borderRadius: 4 },
+  celebration: { padding: 16, borderWidth: 1, gap: 6 },
+  entry: { gap: 16, paddingTop: 16 },
   entryHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  entryTitle: { fontSize: 17, fontWeight: '700' },
-  entryPrevious: { fontSize: 15, flexShrink: 1, textAlign: 'right' },
-  error: { fontSize: 15, textAlign: 'center' },
+  entryPrevious: { flexShrink: 1, textAlign: 'right' },
+  center: { textAlign: 'center' },
   editButtons: { gap: 8 },
   editSecondary: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },

@@ -3,8 +3,8 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useThemeColors } from '@/components/theme';
 import { useSettings } from '@/features/settings/settings-provider';
+import { useTheme } from '@/theme/use-theme';
 import { formatShortDate, parseDateKey } from '@/utils/time';
 import { displayWeight } from '@/utils/units';
 
@@ -13,7 +13,7 @@ import { getLatestBodyWeight, type BodyWeightEntry } from './bodyweight-store';
 /** Row that opens the body weight screen and shows the latest entry. */
 export function BodyWeightLink() {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors, typography, spacing, hairline } = useTheme();
   const { settings } = useSettings();
   const [latest, setLatest] = useState<BodyWeightEntry | null>(null);
 
@@ -43,31 +43,22 @@ export function BodyWeightLink() {
     <Pressable
       accessibilityRole="button"
       onPress={() => router.push('/body-weight')}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.fill : colors.card }]}>
+      style={({ pressed }) => [
+        styles.row,
+        { marginHorizontal: spacing.screen, borderColor: colors.border, borderBottomWidth: hairline },
+        pressed && styles.pressed,
+      ]}>
       <View style={styles.text}>
-        <Text style={[styles.title, { color: colors.text }]}>{t('bodyWeight.title')}</Text>
-        <Text style={[styles.summary, { color: colors.textSecondary }]}>{summary}</Text>
+        <Text style={[typography.statValue, { color: colors.text }]}>{t('bodyWeight.title')}</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{summary}</Text>
       </View>
-      <Text style={[styles.chevron, { color: colors.textSecondary }]}>›</Text>
+      <Text style={[typography.heading, { color: colors.textMuted }]}>›</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    marginHorizontal: 16,
-    marginBottom: 12,
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 16,
-    borderCurve: 'continuous',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
+  row: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pressed: { opacity: 0.6 },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 17, fontWeight: '700' },
-  summary: { fontSize: 14 },
-  chevron: { fontSize: 28, fontWeight: '300' },
 });

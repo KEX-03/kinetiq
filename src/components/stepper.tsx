@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useThemeColors } from './theme';
+import { useTheme } from '@/theme/use-theme';
 
 type StepperProps = {
   /** Already formatted for display, e.g. "1:30" or "62.5". */
@@ -22,7 +22,7 @@ export function Stepper({
   canDecrement = true,
   canIncrement = true,
 }: StepperProps) {
-  const colors = useThemeColors();
+  const { colors, typography } = useTheme();
 
   return (
     <View style={styles.row}>
@@ -32,7 +32,9 @@ export function Stepper({
         disabled={!canDecrement}
         onPress={onDecrement}
       />
-      <Text style={[styles.value, { color: colors.text }]} accessibilityLiveRegion="polite">
+      <Text
+        style={[typography.displayL, styles.value, { color: colors.text }]}
+        accessibilityLiveRegion="polite">
         {label}
       </Text>
       <StepButton
@@ -52,8 +54,9 @@ type StepButtonProps = {
   onPress: () => void;
 };
 
-function StepButton({ symbol, accessibilityLabel, disabled, onPress }: StepButtonProps) {
-  const colors = useThemeColors();
+/** Round outlined − / + button, 56 across. */
+export function StepButton({ symbol, accessibilityLabel, disabled, onPress }: StepButtonProps) {
+  const { colors, typography, radius } = useTheme();
 
   return (
     <Pressable
@@ -64,25 +67,23 @@ function StepButton({ symbol, accessibilityLabel, disabled, onPress }: StepButto
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: colors.fill },
+        { borderColor: colors.borderStrong, borderRadius: radius.pill },
         (pressed || disabled) && styles.dimmed,
       ]}>
-      <Text style={[styles.symbol, { color: colors.tint }]}>{symbol}</Text>
+      <Text style={[typography.heading, { color: colors.text }]}>{symbol}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  value: { flex: 1, fontSize: 28, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  value: { flex: 1, textAlign: 'center', fontVariant: ['tabular-nums'] },
   button: {
-    width: 64,
+    width: 56,
     height: 56,
-    borderRadius: 14,
-    borderCurve: 'continuous',
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  symbol: { fontSize: 28, fontWeight: '600' },
-  dimmed: { opacity: 0.4 },
+  dimmed: { opacity: 0.35 },
 });

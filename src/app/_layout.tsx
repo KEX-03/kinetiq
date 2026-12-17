@@ -1,7 +1,9 @@
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { InterTight_700Bold, InterTight_800ExtraBold } from '@expo-google-fonts/inter-tight';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useColorScheme } from 'react-native';
 
 import { LoadingScreen } from '@/components/loading-screen';
 import { migrate } from '@/db/migrate';
@@ -11,6 +13,8 @@ import { RestTimerProvider } from '@/features/timer/rest-timer-provider';
 import { ActiveWorkoutProvider } from '@/features/workouts/active-workout-provider';
 import { getActiveWorkout, type ActiveWorkout } from '@/features/workouts/workout-store';
 import '@/i18n';
+import { fonts } from '@/theme/tokens';
+import { useTheme, type Theme } from '@/theme/use-theme';
 
 type Startup =
   | { status: 'loading' }
@@ -20,6 +24,15 @@ type Startup =
 export default function RootLayout() {
   const { t } = useTranslation();
   const [startup, setStartup] = useState<Startup>({ status: 'loading' });
+  // Bundled with the app, so this takes milliseconds. If a font fails, text falls back to the
+  // system font rather than blocking the app.
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    InterTight_700Bold,
+    InterTight_800ExtraBold,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +55,7 @@ export default function RootLayout() {
     };
   }, []);
 
+  if (!fontsLoaded && !fontError) return null;
   if (startup.status === 'loading') {
     return <LoadingScreen message={t('startup.loading')} />;
   }
@@ -62,11 +76,17 @@ export default function RootLayout() {
 
 function AppNavigator() {
   const { t } = useTranslation();
-  const colorScheme = useColorScheme();
+  const theme = useTheme();
+  const navigationTheme = useNavigationTheme(theme);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+    <ThemeProvider value={navigationTheme}>
+      <Stack
+        screenOptions={{
+          headerShadowVisible: false, // DESIGN.md: no shadows
+          headerTitleStyle: { fontFamily: fonts.semibold },
+          contentStyle: { backgroundColor: theme.colors.background },
+        }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="workout/[id]" options={{ title: t('workout.title') }} />
         <Stack.Screen
@@ -91,4 +111,30 @@ function AppNavigator() {
       </Stack>
     </ThemeProvider>
   );
+}
+
+/** React Navigation theme (headers, tab and screen backgrounds) built from the design tokens. */
+function useNavigationTheme(theme: Theme) {
+  return useMemo(() => {
+    const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: theme.colors.text,
+        background: theme.colors.background,
+        card: theme.colors.background,
+        text: theme.colors.text,
+        border: theme.colors.border,
+        notification: theme.colors.accent,
+      },
+      // Each weight is its own font family; a fontWeight here would make Android fake or drop it.
+      fonts: {
+        regular: { fontFamily: fonts.regular, fontWeight: 'normal' as const },
+        medium: { fontFamily: fonts.medium, fontWeight: 'normal' as const },
+        bold: { fontFamily: fonts.semibold, fontWeight: 'normal' as const },
+        heavy: { fontFamily: fonts.displayBold, fontWeight: 'normal' as const },
+      },
+    };
+  }, [theme]);
 }

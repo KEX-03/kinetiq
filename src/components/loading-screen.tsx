@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { useThemeColors } from './theme';
+import { useTheme } from '@/theme/use-theme';
 
 type LoadingScreenProps = {
   message?: string;
@@ -9,14 +9,16 @@ type LoadingScreenProps = {
 };
 
 export function LoadingScreen({ message, error }: LoadingScreenProps) {
-  const colors = useThemeColors();
+  const { colors, typography, spacing } = useTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {error ? null : <ActivityIndicator size="large" color={colors.tint} />}
-      {message ? <Text style={[styles.message, { color: colors.text }]}>{message}</Text> : null}
+    <View style={[styles.container, { backgroundColor: colors.background, padding: spacing.screen }]}>
+      {error ? null : <ActivityIndicator size="large" color={colors.text} />}
+      {message ? (
+        <Text style={[typography.statValue, styles.center, { color: colors.text }]}>{message}</Text>
+      ) : null}
       {error ? (
-        <Text selectable style={[styles.error, { color: colors.danger }]}>
+        <Text selectable style={[typography.body, styles.center, { color: colors.danger }]}>
           {error}
         </Text>
       ) : null}
@@ -25,7 +27,6 @@ export function LoadingScreen({ message, error }: LoadingScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  message: { fontSize: 17, textAlign: 'center' },
-  error: { fontSize: 15, textAlign: 'center' },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  center: { textAlign: 'center' },
 });

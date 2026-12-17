@@ -6,7 +6,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
 import { TextField } from '@/components/text-field';
-import { useThemeColors } from '@/components/theme';
+import { useTheme } from '@/theme/use-theme';
 
 import {
   DuplicateExerciseError,
@@ -46,7 +46,7 @@ const DUPLICATE_KEYS = {
 /** Name, muscle group and equipment fields with validation, shared by the new and edit screens. */
 export function ExerciseForm({ initial, mode, suggestName, onSubmit }: ExerciseFormProps) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors, typography } = useTheme();
 
   const [name, setName] = useState(initial.name);
   const [nameTyped, setNameTyped] = useState(false);
@@ -122,7 +122,7 @@ export function ExerciseForm({ initial, mode, suggestName, onSubmit }: ExerciseF
       </Card>
 
       {error ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+        <Text accessibilityRole="alert" style={[typography.body, styles.error, { color: colors.danger }]}>
           {error}
         </Text>
       ) : null}
@@ -138,5 +138,5 @@ export function ExerciseForm({ initial, mode, suggestName, onSubmit }: ExerciseF
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  error: { fontSize: 15, textAlign: 'center' },
+  error: { textAlign: 'center' },
 });

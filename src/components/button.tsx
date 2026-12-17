@@ -1,17 +1,18 @@
 import { Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
 
-import { useThemeColors } from './theme';
+import { useTheme } from '@/theme/use-theme';
 
 type ButtonProps = Omit<PressableProps, 'children'> & {
   title: string;
+  /** primary: filled. secondary: outlined. destructive: outlined with danger text. */
   variant?: 'primary' | 'secondary' | 'destructive';
 };
 
+/** Pill button, 48 tall. */
 export function Button({ title, variant = 'primary', style, disabled, ...rest }: ButtonProps) {
-  const colors = useThemeColors();
-  const background = variant === 'primary' ? colors.tint : colors.fill;
-  const labelColor =
-    variant === 'primary' ? colors.onTint : variant === 'destructive' ? colors.danger : colors.tint;
+  const { colors, typography, radius, tapTarget } = useTheme();
+  const filled = variant === 'primary';
+  const labelColor = filled ? colors.onPrimary : variant === 'destructive' ? colors.danger : colors.text;
 
   return (
     <Pressable
@@ -20,25 +21,25 @@ export function Button({ title, variant = 'primary', style, disabled, ...rest }:
       disabled={disabled}
       style={(state) => [
         styles.base,
-        { backgroundColor: background },
+        { minHeight: tapTarget.button, borderRadius: radius.pill },
+        filled
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { borderColor: colors.borderStrong },
         (state.pressed || disabled) && styles.dimmed,
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
-      <Text style={[styles.label, { color: labelColor }]}>{title}</Text>
+      <Text style={[typography.bodyStrong, { color: labelColor }]}>{title}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
     paddingHorizontal: 20,
-    borderRadius: 14,
-    borderCurve: 'continuous',
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dimmed: { opacity: 0.6 },
-  label: { fontSize: 17, fontWeight: '600' },
+  dimmed: { opacity: 0.5 },
 });

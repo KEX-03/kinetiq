@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
-import { useThemeColors } from '@/components/theme';
 import { TrendChart } from '@/components/trend-chart';
 import {
   getExercise,
@@ -21,6 +20,8 @@ import {
   type ProgressPoint,
 } from '@/features/progress/progress-store';
 import { useSettings } from '@/features/settings/settings-provider';
+import { typography } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
 import { formatShortDate } from '@/utils/time';
 import { displayWeight } from '@/utils/units';
 
@@ -109,7 +110,7 @@ export default function ExerciseScreen() {
 /** "Variation of X" and the list of this exercise's own variations, each tappable. */
 function VariationLinksList({ links, onOpen }: { links: VariationLinks; onOpen: (exercise: Exercise) => void }) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors } = useTheme();
   if (!links.original && links.variations.length === 0) return null;
 
   const link = (exercise: Exercise) => (
@@ -118,7 +119,8 @@ function VariationLinksList({ links, onOpen }: { links: VariationLinks; onOpen: 
       accessibilityRole="link"
       onPress={() => onOpen(exercise)}
       style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-      <Text style={[styles.linkText, { color: colors.tint }]}>{exercise.name}</Text>
+      <Text style={[styles.linkText, { color: colors.text }]}>{exercise.name}</Text>
+      <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
     </Pressable>
   );
 
@@ -126,13 +128,13 @@ function VariationLinksList({ links, onOpen }: { links: VariationLinks; onOpen: 
     <View>
       {links.original ? (
         <>
-          <Text style={[styles.linkLabel, { color: colors.textSecondary }]}>{t('exercise.variationOf')}</Text>
+          <Text style={[styles.linkLabel, { color: colors.textMuted }]}>{t('exercise.variationOf')}</Text>
           {link(links.original)}
         </>
       ) : null}
       {links.variations.length > 0 ? (
         <>
-          <Text style={[styles.linkLabel, { color: colors.textSecondary }]}>{t('exercise.variations')}</Text>
+          <Text style={[styles.linkLabel, { color: colors.textMuted }]}>{t('exercise.variations')}</Text>
           {links.variations.map(link)}
         </>
       ) : null}
@@ -142,7 +144,7 @@ function VariationLinksList({ links, onOpen }: { links: VariationLinks; onOpen: 
 
 function ProgressCard({ progress }: { progress: ProgressPoint[] }) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors } = useTheme();
   const { settings } = useSettings();
   const unit = settings.weightUnit;
   const unitLabel = t(`units.${unit}`);
@@ -157,7 +159,7 @@ function ProgressCard({ progress }: { progress: ProgressPoint[] }) {
   if (values.length < 2) {
     return (
       <Card title={title}>
-        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+        <Text style={[styles.hint, { color: colors.textMuted }]}>
           {values.length === 0 ? t('progress.noData') : t('progress.needTwo')}
         </Text>
       </Card>
@@ -169,7 +171,7 @@ function ProgressCard({ progress }: { progress: ProgressPoint[] }) {
   const changeText = useReps
     ? t('progress.changeReps', { count: change, signed: formatSigned(change) })
     : t('progress.changeWeight', { signed: formatSigned(change), unit: unitLabel });
-  const changeColor = change > 0 ? colors.tint : change < 0 ? colors.danger : colors.textSecondary;
+  const changeColor = change === 0 ? colors.textMuted : colors.text;
 
   return (
     <Card title={title}>
@@ -186,7 +188,7 @@ function ProgressCard({ progress }: { progress: ProgressPoint[] }) {
         startLabel={formatShortDate(first.startedAt)}
         endLabel={formatShortDate(progress.at(-1)!.startedAt)}
       />
-      <Text style={[styles.hint, { color: colors.textSecondary }]}>
+      <Text style={[styles.hint, { color: colors.textMuted }]}>
         {useReps ? t('progress.repsExplainer') : t('progress.e1rmExplainer')}
       </Text>
     </Card>
@@ -199,7 +201,7 @@ function formatSigned(value: number): string {
 
 function RecordsCard({ records }: { records: ExerciseRecords }) {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors } = useTheme();
   const { settings } = useSettings();
   const unit = settings.weightUnit;
   const unitLabel = t(`units.${unit}`);
@@ -208,7 +210,7 @@ function RecordsCard({ records }: { records: ExerciseRecords }) {
   if (!records.heaviest) {
     return (
       <Card title={t('records.title')}>
-        <Text style={[styles.hint, { color: colors.textSecondary }]}>{t('records.none')}</Text>
+        <Text style={[styles.hint, { color: colors.textMuted }]}>{t('records.none')}</Text>
       </Card>
     );
   }
@@ -243,11 +245,11 @@ function RecordsCard({ records }: { records: ExerciseRecords }) {
     <Card title={t('records.title')}>
       {rows.map((row) => (
         <View key={row.label} style={styles.recordRow}>
-          <Text style={[styles.recordLabel, { color: colors.textSecondary }]}>{row.label}</Text>
+          <Text style={[styles.recordLabel, { color: colors.textMuted }]}>{row.label}</Text>
           <View style={styles.recordValue}>
             <Text style={[styles.recordNumber, { color: colors.text }]}>{row.value}</Text>
             {row.detail ? (
-              <Text style={[styles.recordDetail, { color: colors.textSecondary }]}>{row.detail}</Text>
+              <Text style={[styles.recordDetail, { color: colors.textMuted }]}>{row.detail}</Text>
             ) : null}
           </View>
         </View>
@@ -269,21 +271,22 @@ function RecordsCard({ records }: { records: ExerciseRecords }) {
 }
 
 const styles = StyleSheet.create({
-  linkLabel: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', marginTop: 4 },
-  link: { minHeight: 44, justifyContent: 'center' },
-  linkText: { fontSize: 17, fontWeight: '600' },
+  linkLabel: { ...typography.label, marginTop: 4 },
+  link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  linkText: { ...typography.statValue, flexShrink: 1 },
+  chevron: typography.heading,
   pressed: { opacity: 0.6 },
-  hint: { fontSize: 15 },
-  summary: { gap: 2 },
-  latest: { fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  change: { fontSize: 15, fontWeight: '600' },
+  hint: typography.body,
+  summary: { gap: 4 },
+  latest: { ...typography.displayL, fontVariant: ['tabular-nums'] },
+  change: typography.bodyStrong,
   recordRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
-  recordLabel: { fontSize: 15, flexShrink: 1 },
+  recordLabel: { ...typography.body, flexShrink: 1 },
   recordValue: { alignItems: 'flex-end', flexShrink: 1 },
-  recordNumber: { fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  recordDetail: { fontSize: 13 },
-  subheading: { fontSize: 17, fontWeight: '700', marginTop: 8 },
-  repRow: { flexDirection: 'row', justifyContent: 'space-between', minHeight: 28, alignItems: 'center' },
-  repWeight: { fontSize: 16, fontVariant: ['tabular-nums'] },
-  repCount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  recordNumber: { ...typography.statValue, fontVariant: ['tabular-nums'] },
+  recordDetail: typography.caption,
+  subheading: { ...typography.label, marginTop: 8 },
+  repRow: { flexDirection: 'row', justifyContent: 'space-between', minHeight: 32, alignItems: 'center' },
+  repWeight: { ...typography.body, fontVariant: ['tabular-nums'] },
+  repCount: { ...typography.statValue, fontVariant: ['tabular-nums'] },
 });

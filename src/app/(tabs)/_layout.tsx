@@ -1,11 +1,24 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useTranslation } from 'react-i18next';
 
+import { fonts, typography } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+
 export default function TabLayout() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
 
   return (
-    <NativeTabs>
+    <NativeTabs
+      backgroundColor={colors.background}
+      tintColor={colors.text}
+      iconColor={{ default: colors.textMuted, selected: colors.text }}
+      indicatorColor={colors.surface}
+      rippleColor={colors.border}
+      labelStyle={{
+        default: { fontFamily: fonts.medium, fontSize: typography.tab.fontSize, color: colors.textMuted },
+        selected: { fontFamily: fonts.semibold, fontSize: typography.tab.fontSize, color: colors.text },
+      }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{t('tabs.today')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="figure.strengthtraining.traditional" md="fitness_center" />

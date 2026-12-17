@@ -6,6 +6,7 @@ import { Alert, AppState } from 'react-native';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
+import { ScreenHeader } from '@/components/screen-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { resetDatabase } from '@/db/migrate';
@@ -156,6 +157,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      <ScreenHeader title={t('tabs.settings')} />
       <Card title={t('settings.weightUnit')}>
         <SegmentedControl
           options={WEIGHT_UNITS.map((unit) => ({ value: unit, label: t(`units.${unit}`) }))}

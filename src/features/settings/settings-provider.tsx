@@ -38,6 +38,11 @@ export function SettingsProvider({ initialSettings, children }: SettingsProvider
   );
 }
 
+/** Like useSettings, but returns null outside SettingsProvider (e.g. on the startup screen). */
+export function useOptionalSettings(): SettingsContextValue | null {
+  return use(SettingsContext);
+}
+
 export function useSettings(): SettingsContextValue {
   const value = use(SettingsContext);
   if (!value) throw new Error('useSettings must be used inside SettingsProvider');
