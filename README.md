@@ -22,6 +22,12 @@
 
 - 56 built-in exercises, searchable and filterable by muscle group and equipment.
 - Create your own custom exercises.
+- Edit a custom exercise (name, muscle group, equipment). Its past sets stay attached and show the new details.
+- Create a variation of any exercise, for example a cable version of a dumbbell lift, in a couple of taps:
+  - It starts with the original's details, and suggests a name when you pick different equipment ("Lateral Raise (Cable)").
+  - It gets its own history, PRs and charts, and stays linked to the original ("Variation of …").
+  - Created during a workout, it takes the original's place if you haven't logged any sets yet, otherwise it goes right below it.
+- Built-in exercises can't be edited (they're shared across devices); create a variation instead.
 
 ### Rest timer
 
@@ -50,7 +56,14 @@
 
 - Everything is stored on your phone in a local database and works fully offline.
 - Export all your data to a JSON backup file and import it on another phone.
+- Backups made with older versions of the app still import.
 - No account, no tracking, no ads.
+
+### Design
+
+- A clean, mostly black-and-white look with large numbers and clear headings, set in Inter and Inter Tight.
+- One accent color, used only for the rest timer's progress bar and PR markers.
+- Light and dark mode (true black, easy on OLED screens).
 
 ### Settings
 
@@ -90,6 +103,9 @@ npx eas-cli@latest build --platform android --profile preview
 
 Open the link EAS gives you on your Android phone to install the APK.
 
+- **Updating:** installing a new build over the old one keeps your data, as long as both are signed with the same key (EAS reuses it automatically). A differently signed build has to be installed after uninstalling, which deletes all data, so export a backup first.
+- **Size:** the preview APK is large (around 120 MB) because it contains native code for every Android processor type. Play Store downloads are much smaller because each phone only gets its own.
+
 Installing a build on an iPhone requires a paid Apple Developer account.
 
 ### Check your changes
@@ -108,6 +124,7 @@ npm run lint       # lint
 | Storage | [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/) |
 | Translations | [i18next](https://www.i18next.com) + [expo-localization](https://docs.expo.dev/versions/latest/sdk/localization/) |
 | Charts | [react-native-gifted-charts](https://gifted-charts.web.app) |
+| Fonts | [Inter and Inter Tight](https://github.com/expo/google-fonts) via `@expo-google-fonts` |
 | Rest timer | expo-notifications, expo-audio, expo-haptics, expo-keep-awake |
 | Backups | expo-file-system, expo-sharing, expo-document-picker |
 
@@ -127,6 +144,7 @@ src/
 │   └── workouts/      Workout logging
 ├── db/            Database client, migrations and built-in exercise data
 ├── i18n/          Translations (en.json holds every visible string)
+├── theme/         Design tokens (colors, type scale, spacing) and the useTheme() hook
 └── utils/         Unit conversion, time formatting, 1RM math
 ```
 
@@ -138,10 +156,14 @@ The app is offline-first and is designed so that optional cloud sync can be adde
 - Rows are never removed; they are marked deleted.
 - Weights are always stored in kilograms.
 - Schema changes are append-only migrations in [`src/db/migrate.ts`](src/db/migrate.ts).
+- Built-in exercises have fixed IDs, the same on every device, and are read-only.
+- A variation is a normal custom exercise whose `variation_of` column points to the exercise it was made from. This link deliberately has no database foreign key: a backup restore or a future sync may write a variation before its original, and the app treats a link to a missing exercise as no link.
+- Logged sets are never moved between exercises. Editing an exercise changes how it's described; a different movement is a variation with its own history.
 
 ## Roadmap
 
 - [x] **Phase 1: core tracker.** Workouts, exercise library, rest timer, PRs and charts, body weight, backups, standalone Android build.
+- [x] **Exercise editing and variations**, and the new design.
 - [ ] **Phase 2: optional account and cloud sync** across devices.
 - [ ] **Later**
   - nutrition tracking and recipes
@@ -156,6 +178,7 @@ Bug reports and ideas are welcome. Please [open an issue](https://github.com/KEX
 - Run `npx tsc --noEmit` and `npm run lint` before submitting.
 - Add every visible text to [`src/i18n/en.json`](src/i18n/en.json) and use `t('...')` instead of hardcoding strings.
 - Store weights in kg and use parameterized SQL queries.
+- Take colors, fonts and spacing from [`src/theme/tokens.ts`](src/theme/tokens.ts) through `useTheme()`. Don't put hex values in components.
 
 **Translations** are a great first contribution: copy `src/i18n/en.json` and translate the values.
 
