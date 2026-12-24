@@ -29,7 +29,8 @@ export async function setUpNotificationChannel(): Promise<void> {
     name: i18n.t('timer.channelName'),
     importance: AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 150, 250],
-    sound: 'default',
+    // No `sound` key: the channel then uses the system default sound. On a channel, 'default'
+    // is read as a custom sound file name, which logs a "Custom sound not found" error.
   });
 }
 
