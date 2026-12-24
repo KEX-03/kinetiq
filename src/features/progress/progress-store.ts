@@ -103,23 +103,43 @@ export async function loadRecords(exerciseId: string): Promise<ExerciseRecords> 
   };
 }
 
-/** Bests from workouts that started before `before` (ms), for PR detection. */
-export async function loadHistoryBefore(exerciseId: string, before: number): Promise<ExerciseHistory> {
+/** A point in workout order: a workout's start time and id. A draft that isn't saved yet has no id. */
+export type WorkoutPosition = { startedAt: number; id?: string };
+
+/**
+ * SQL condition (on alias `w`): w is a finished workout that comes before a position in workout order.
+ * Order is by started_at, then id, so two workouts with the same start time still have a fixed order.
+ * Unfinished workouts (the live one) don't count as history.
+ * Bind the parameters returned by earlierThanParams().
+ */
+export const EARLIER_THAN = `w.finished_at IS NOT NULL
+  AND (w.started_at < ? OR (w.started_at = ? AND w.id < ?))`;
+
+export function earlierThanParams(position: WorkoutPosition): [number, number, string] {
+  // Without an id, w.id < '' is never true, so workouts at the exact same time don't count.
+  return [position.startedAt, position.startedAt, position.id ?? ''];
+}
+
+/** Bests from finished workouts before `position` in workout order, for PR detection. */
+export async function loadHistoryBefore(
+  exerciseId: string,
+  position: WorkoutPosition,
+): Promise<ExerciseHistory> {
   const repMaxByWeight = await db.getAllAsync<{ weight_kg: number; reps: number }>(
     `SELECT ROUND(s.weight_kg, 2) AS weight_kg, MAX(s.reps) AS reps ${LIVE_SETS}
-       AND w.started_at < ?
+       AND ${EARLIER_THAN}
      GROUP BY ROUND(s.weight_kg, 2)`,
     exerciseId,
-    before,
+    ...earlierThanParams(position),
   );
   const volume = await db.getFirstAsync<{ best: number | null }>(
     `SELECT MAX(volume) AS best FROM (
        SELECT SUM(s.weight_kg * s.reps) AS volume ${LIVE_SETS}
-         AND w.started_at < ?
+         AND ${EARLIER_THAN}
        GROUP BY w.id
      )`,
     exerciseId,
-    before,
+    ...earlierThanParams(position),
   );
   return {
     repMaxByWeight: repMaxByWeight.map((row) => ({ weightKg: row.weight_kg, reps: row.reps })),

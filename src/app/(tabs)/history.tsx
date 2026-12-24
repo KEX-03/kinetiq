@@ -8,9 +8,9 @@ import { ANDROID_TOP_EDGES } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { useSettings } from '@/features/settings/settings-provider';
 import { RestTimerBar } from '@/features/timer/rest-timer-bar';
-import { listFinishedWorkouts, type WorkoutSummary } from '@/features/workouts/workout-store';
+import { durationMinutes, listFinishedWorkouts, type WorkoutSummary } from '@/features/workouts/workout-store';
 import { useTheme } from '@/theme/use-theme';
-import { formatClockTime, formatDate, minutesBetween } from '@/utils/time';
+import { formatClockTime, formatDate } from '@/utils/time';
 import { displayWeight } from '@/utils/units';
 
 export default function HistoryScreen() {
@@ -73,6 +73,7 @@ function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
   const { settings } = useSettings();
   const unit = settings.weightUnit;
   const volume = displayWeight(workout.volumeKg, unit, 0).toLocaleString();
+  const minutes = durationMinutes(workout);
 
   return (
     <Pressable
@@ -84,10 +85,9 @@ function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
           {formatDate(workout.startedAt)}
         </Text>
         <Text style={[typography.caption, { color: colors.textMuted }]}>
-          {t('history.timeAndDuration', {
-            time: formatClockTime(workout.startedAt),
-            minutes: minutesBetween(workout.startedAt, workout.finishedAt),
-          })}
+          {minutes === null
+            ? t('history.timeNoDuration', { time: formatClockTime(workout.startedAt) })
+            : t('history.timeAndDuration', { time: formatClockTime(workout.startedAt), minutes })}
         </Text>
       </View>
       <Text style={[typography.caption, { color: colors.textMuted }]}>

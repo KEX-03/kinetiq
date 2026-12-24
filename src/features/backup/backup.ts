@@ -51,6 +51,7 @@ const TABLES = {
     id: isId,
     started_at: isTime,
     finished_at: nullable(isTime),
+    logged_at: addedLater(isTime), // v4
     updated_at: isTime,
     deleted: isFlag,
   },

@@ -1,10 +1,18 @@
 import { db, newId } from '@/db/client';
 import { toExercise, type Exercise, type ExerciseRow } from '@/features/exercises/exercise-store';
-import { loadHistoryBefore } from '@/features/progress/progress-store';
+import {
+  EARLIER_THAN,
+  earlierThanParams,
+  loadHistoryBefore,
+  type WorkoutPosition,
+} from '@/features/progress/progress-store';
 import { findPrs, type ExerciseHistory, type PrKind } from '@/features/progress/records';
+import { minutesBetween } from '@/utils/time';
 
 export const MAX_WEIGHT_KG = 1000;
 export const MAX_REPS = 999;
+/** Longest duration accepted for a workout entered after the fact. */
+export const MAX_PAST_DURATION_MIN = 24 * 60;
 
 export type WorkoutSet = {
   id: string;
@@ -33,6 +41,8 @@ export type WorkoutDetail = {
   id: string;
   startedAt: number;
   finishedAt: number | null;
+  /** When the workout was entered after the fact; null if it was recorded live. */
+  loggedAt: number | null;
   exercises: WorkoutExercise[];
 };
 
@@ -42,6 +52,7 @@ export type WorkoutSummary = {
   id: string;
   startedAt: number;
   finishedAt: number;
+  loggedAt: number | null;
   exerciseCount: number;
   setCount: number;
   volumeKg: number;
@@ -85,29 +96,48 @@ export async function startWorkout(): Promise<ActiveWorkout> {
   return workout;
 }
 
-async function getPreviousSets(exerciseId: string, before: number): Promise<PreviousSet[]> {
+/**
+ * Minutes a finished workout lasted, or null when it was entered after the fact without a
+ * duration (saved with finished_at = started_at).
+ */
+export function durationMinutes(workout: {
+  startedAt: number;
+  finishedAt: number;
+  loggedAt: number | null;
+}): number | null {
+  if (workout.loggedAt !== null && workout.finishedAt <= workout.startedAt) return null;
+  return minutesBetween(workout.startedAt, workout.finishedAt);
+}
+
+/**
+ * Sets from the most recent finished workout before `position` that included this exercise.
+ * "Most recent" is by workout date, not by when the workout was entered.
+ */
+export async function getPreviousSets(exerciseId: string, position: WorkoutPosition): Promise<PreviousSet[]> {
   const rows = await db.getAllAsync<{ weight_kg: number; reps: number }>(
     `SELECT weight_kg, reps FROM sets
      WHERE deleted = 0 AND exercise_id = ? AND workout_id = (
        SELECT w.id FROM workouts w
        JOIN sets s ON s.workout_id = w.id
-       WHERE s.exercise_id = ? AND s.deleted = 0 AND w.deleted = 0 AND w.started_at < ?
-       ORDER BY w.started_at DESC
+       WHERE s.exercise_id = ? AND s.deleted = 0 AND w.deleted = 0 AND ${EARLIER_THAN}
+       ORDER BY w.started_at DESC, w.id DESC
        LIMIT 1
      )
      ORDER BY created_at`,
     exerciseId,
     exerciseId,
-    before,
+    ...earlierThanParams(position),
   );
   return rows.map((row) => ({ weightKg: row.weight_kg, reps: row.reps }));
 }
 
 export async function loadWorkout(id: string): Promise<WorkoutDetail | null> {
-  const workout = await db.getFirstAsync<{ id: string; started_at: number; finished_at: number | null }>(
-    'SELECT id, started_at, finished_at FROM workouts WHERE id = ? AND deleted = 0',
-    id,
-  );
+  const workout = await db.getFirstAsync<{
+    id: string;
+    started_at: number;
+    finished_at: number | null;
+    logged_at: number | null;
+  }>('SELECT id, started_at, finished_at, logged_at FROM workouts WHERE id = ? AND deleted = 0', id);
   if (!workout) return null;
 
   const exerciseRows = await db.getAllAsync<ExerciseRow & { workout_exercise_id: string }>(
@@ -126,22 +156,29 @@ export async function loadWorkout(id: string): Promise<WorkoutDetail | null> {
   );
   const sets = setRows.map(toSet);
 
+  const position: WorkoutPosition = { startedAt: workout.started_at, id: workout.id };
   const exercises: WorkoutExercise[] = [];
   for (const row of exerciseRows) {
     const exerciseSets = sets.filter((set) => set.exerciseId === row.id);
-    const history = await loadHistoryBefore(row.id, workout.started_at);
+    const history = await loadHistoryBefore(row.id, position);
     const prs = findPrs(history, exerciseSets);
     exercises.push({
       id: row.workout_exercise_id,
       exercise: toExercise(row),
       sets: exerciseSets,
-      previous: await getPreviousSets(row.id, workout.started_at),
+      previous: await getPreviousSets(row.id, position),
       history,
       prsBySetId: Object.fromEntries(exerciseSets.map((set, index) => [set.id, prs[index]])),
     });
   }
 
-  return { id: workout.id, startedAt: workout.started_at, finishedAt: workout.finished_at, exercises };
+  return {
+    id: workout.id,
+    startedAt: workout.started_at,
+    finishedAt: workout.finished_at,
+    loggedAt: workout.logged_at,
+    exercises,
+  };
 }
 
 /** Adds an exercise to the end of a workout. Does nothing if it's already in the workout. */
@@ -307,6 +344,92 @@ export async function finishWorkout(id: string): Promise<void> {
   await db.runAsync('UPDATE workouts SET finished_at = ?, updated_at = ? WHERE id = ?', now, now, id);
 }
 
+export type PastWorkoutInput = {
+  /** When the workout started (ms). It must not be in the future. */
+  startedAt: number;
+  /** Whole minutes, or null if the user didn't record how long it took. */
+  durationMin: number | null;
+  /** In workout order. Exercises without sets are skipped. */
+  exercises: { exerciseId: string; sets: PreviousSet[] }[];
+};
+
+function assertValidPastWorkout(input: PastWorkoutInput, now: number): void {
+  const finishedAt = input.startedAt + (input.durationMin ?? 0) * 60_000;
+  if (!Number.isInteger(input.startedAt) || input.startedAt < 0 || finishedAt > now) {
+    throw new Error('A past workout must have started and finished before now');
+  }
+  if (
+    input.durationMin !== null &&
+    (!Number.isInteger(input.durationMin) || input.durationMin < 1 || input.durationMin > MAX_PAST_DURATION_MIN)
+  ) {
+    throw new Error('Invalid duration');
+  }
+  const ids = input.exercises.map((item) => item.exerciseId);
+  if (new Set(ids).size !== ids.length) throw new Error('An exercise appears twice');
+  const sets = input.exercises.flatMap((item) => item.sets);
+  if (sets.length === 0) throw new Error('A past workout needs at least one set');
+  for (const set of sets) {
+    if (!(set.weightKg >= 0 && set.weightKg <= MAX_WEIGHT_KG)) throw new Error('Invalid weight');
+    if (!Number.isInteger(set.reps) || set.reps < 1 || set.reps > MAX_REPS) throw new Error('Invalid reps');
+  }
+}
+
+/**
+ * Saves a workout that already happened, in one transaction: the workout (finished, with
+ * logged_at = now), its exercises and its sets. It only inserts new rows; nothing that already
+ * exists changes. Records and "last time" come from workout dates, so they include it on their own.
+ * Returns the new workout's id.
+ */
+export async function savePastWorkout(input: PastWorkoutInput): Promise<string> {
+  const now = Date.now();
+  assertValidPastWorkout(input, now);
+
+  const workoutId = newId();
+  const finishedAt = input.startedAt + (input.durationMin ?? 0) * 60_000;
+  const exercises = input.exercises.filter((item) => item.sets.length > 0);
+
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    await txn.runAsync(
+      `INSERT INTO workouts (id, started_at, finished_at, logged_at, updated_at, deleted)
+       VALUES (?, ?, ?, ?, ?, 0)`,
+      workoutId,
+      input.startedAt,
+      finishedAt,
+      now,
+      now,
+    );
+
+    // created_at keeps the sets in entry order and places them at the workout's own date.
+    let setIndex = 0;
+    for (const [position, item] of exercises.entries()) {
+      await txn.runAsync(
+        `INSERT INTO workout_exercises (id, workout_id, exercise_id, position, updated_at, deleted)
+         VALUES (?, ?, ?, ?, ?, 0)`,
+        newId(),
+        workoutId,
+        item.exerciseId,
+        position,
+        now,
+      );
+      for (const set of item.sets) {
+        await txn.runAsync(
+          `INSERT INTO sets (id, workout_id, exercise_id, weight_kg, reps, created_at, updated_at, deleted)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
+          newId(),
+          workoutId,
+          item.exerciseId,
+          set.weightKg,
+          set.reps,
+          input.startedAt + setIndex,
+          now,
+        );
+        setIndex++;
+      }
+    }
+  });
+  return workoutId;
+}
+
 /** Soft-deletes a workout and everything logged in it. */
 export async function deleteWorkout(id: string): Promise<void> {
   const now = Date.now();
@@ -331,11 +454,12 @@ export async function listFinishedWorkouts(): Promise<WorkoutSummary[]> {
     id: string;
     started_at: number;
     finished_at: number;
+    logged_at: number | null;
     exercise_count: number;
     set_count: number;
     volume_kg: number;
   }>(
-    `SELECT w.id, w.started_at, w.finished_at,
+    `SELECT w.id, w.started_at, w.finished_at, w.logged_at,
        COUNT(DISTINCT s.exercise_id) AS exercise_count,
        COUNT(s.id) AS set_count,
        COALESCE(SUM(s.weight_kg * s.reps), 0) AS volume_kg
@@ -343,12 +467,13 @@ export async function listFinishedWorkouts(): Promise<WorkoutSummary[]> {
      LEFT JOIN sets s ON s.workout_id = w.id AND s.deleted = 0
      WHERE w.deleted = 0 AND w.finished_at IS NOT NULL
      GROUP BY w.id
-     ORDER BY w.started_at DESC`,
+     ORDER BY w.started_at DESC, w.id DESC`,
   );
   return rows.map((row) => ({
     id: row.id,
     startedAt: row.started_at,
     finishedAt: row.finished_at,
+    loggedAt: row.logged_at,
     exerciseCount: row.exercise_count,
     setCount: row.set_count,
     volumeKg: row.volume_kg,

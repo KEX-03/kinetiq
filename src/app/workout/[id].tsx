@@ -12,11 +12,12 @@ import { useActiveWorkout } from '@/features/workouts/active-workout-provider';
 import { ExerciseBlock } from '@/features/workouts/exercise-block';
 import {
   deleteWorkout,
+  durationMinutes,
   finishWorkout,
   loadWorkout,
   type WorkoutDetail,
 } from '@/features/workouts/workout-store';
-import { formatClockTime, formatDate, minutesBetween } from '@/utils/time';
+import { formatClockTime, formatDate } from '@/utils/time';
 
 /** Active workout (log sets) or a finished one (review and edit sets). */
 export default function WorkoutScreen() {
@@ -96,13 +97,16 @@ export default function WorkoutScreen() {
     ]);
   }
 
+  const time = formatClockTime(current.startedAt);
+  const minutes =
+    current.finishedAt === null
+      ? null
+      : durationMinutes({ startedAt: current.startedAt, finishedAt: current.finishedAt, loggedAt: current.loggedAt });
   const subtitle = isActive
-    ? t('workout.startedAt', { time: formatClockTime(current.startedAt) })
-    : t('workout.finishedSummary', {
-        time: formatClockTime(current.startedAt),
-        minutes: minutesBetween(current.startedAt, current.finishedAt ?? current.startedAt),
-        count: setCount,
-      });
+    ? t('workout.startedAt', { time })
+    : minutes === null
+      ? t('workout.finishedSummaryNoDuration', { time, count: setCount })
+      : t('workout.finishedSummary', { time, minutes, count: setCount });
 
   return (
     <Screen>

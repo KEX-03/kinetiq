@@ -30,6 +30,7 @@
     "empty": "No finished workouts yet. Your workouts will show up here.",
     "loadError": "Couldn't load your workouts. Please restart the app.",
     "timeAndDuration": "{{time}} · {{minutes}} min",
+    "timeNoDuration": "{{time}} · No duration",
     "exerciseCount_one": "{{count}} exercise",
     "exerciseCount_other": "{{count}} exercises",
     "setCount_one": "{{count}} set",
@@ -114,7 +115,10 @@
       "reset": "Reset all data",
       "resetTitle": "Reset all data?",
       "resetMessage": "This deletes the entire local database and recreates it. Only shown in development builds.",
-      "resetConfirm": "Reset"
+      "resetConfirm": "Reset",
+      "sampleBeforeOldest": "Add sample: heavy bench before oldest",
+      "sampleYesterday": "Add sample: yesterday 7:00",
+      "sampleAdded": "Sample past workout added"
     }
   },
   "workout": {
@@ -124,6 +128,8 @@
     "startedAt": "Started at {{time}}",
     "finishedSummary_one": "Started at {{time}} · {{minutes}} min · {{count}} set",
     "finishedSummary_other": "Started at {{time}} · {{minutes}} min · {{count}} sets",
+    "finishedSummaryNoDuration_one": "Started at {{time}} · No duration · {{count}} set",
+    "finishedSummaryNoDuration_other": "Started at {{time}} · No duration · {{count}} sets",
     "notFound": "This workout no longer exists.",
     "loadError": "Couldn't load this workout",
     "saveError": "Couldn't save",

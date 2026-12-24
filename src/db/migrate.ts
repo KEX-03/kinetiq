@@ -79,6 +79,14 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE exercises ADD COLUMN variation_of TEXT;
   `,
+
+  // v4: past workouts. logged_at is when a workout was entered after the fact (NULL for workouts
+  // recorded live). A past workout entered without a duration is saved with
+  // finished_at = started_at, which together with logged_at means "duration not recorded".
+  // Nullable on purpose: restoring an older backup writes NULL here.
+  `
+  ALTER TABLE workouts ADD COLUMN logged_at INTEGER;
+  `,
 ];
 
 /** Schema version after all migrations run (what PRAGMA user_version ends up as). */
