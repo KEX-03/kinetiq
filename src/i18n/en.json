@@ -38,6 +38,7 @@
   },
   "progress": {
     "title": "Progress",
+    "exercisesLabel": "Exercises",
     "estimatedMax": "Estimated 1RM",
     "mostReps": "Most reps in a set",
     "noData": "Log this exercise in a workout to start tracking progress.",
@@ -72,7 +73,9 @@
   "bodyWeight": {
     "title": "Body weight",
     "empty": "Tap to log your first weigh-in",
-    "latest": "{{value}} · {{date}}",
+    "lastLogged": "Last logged {{date}}",
+    "logFirst": "Log your weight",
+    "openHint": "Opens your body weight log and trend",
     "today": "Today",
     "logged": "Logged: {{value}}",
     "notLogged": "Not logged yet.",

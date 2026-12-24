@@ -119,7 +119,8 @@ export function ExercisePicker({
         keyExtractor={(exercise) => exercise.id}
         renderItem={({ item }) => <ExerciseRow exercise={item} onPress={() => onSelect(item)} />}
         ItemSeparatorComponent={Separator}
-        ListHeaderComponent={listHeader}
+        // Search and filters only apply to exercises, so the header steps aside while they're used.
+        ListHeaderComponent={query.trim() === '' && group === null ? listHeader : undefined}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentInsetAdjustmentBehavior="automatic"
