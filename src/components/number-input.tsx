@@ -17,6 +17,8 @@ type NumberInputProps = {
   decreaseLabel: string;
   increaseLabel: string;
   allowDecimals?: boolean;
+  /** Shown when empty. Defaults to "0". */
+  placeholder?: string;
 };
 
 /** Large numeric field with −/+ buttons, sized for use mid-workout. */
@@ -29,6 +31,7 @@ export function NumberInput({
   decreaseLabel,
   increaseLabel,
   allowDecimals = false,
+  placeholder = '0',
 }: NumberInputProps) {
   const { colors, typography, radius } = useTheme();
 
@@ -48,7 +51,7 @@ export function NumberInput({
           keyboardType={allowDecimals ? 'decimal-pad' : 'number-pad'}
           selectTextOnFocus
           accessibilityLabel={label}
-          placeholder="0"
+          placeholder={placeholder}
           placeholderTextColor={colors.textMuted}
           style={[
             typography.heading,

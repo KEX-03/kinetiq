@@ -2,7 +2,41 @@
   "common": {
     "cancel": "Cancel",
     "save": "Save",
-    "delete": "Delete"
+    "delete": "Delete",
+    "ok": "OK"
+  },
+  "pastWorkout": {
+    "title": "Past workout",
+    "logPast": "Log a past workout",
+    "when": "When",
+    "date": "Date",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "otherDate": "Other date",
+    "startTime": "Start time",
+    "changeStartTime": "Start time {{time}}. Tap to change.",
+    "duration": "Minutes (optional)",
+    "decreaseDuration": "5 minutes less",
+    "increaseDuration": "5 minutes more",
+    "noExercises": "Add the exercises you did, then fill in your sets.",
+    "lastTime": "Last time: {{sets}}",
+    "noLastTime": "No earlier workout with this exercise.",
+    "addedUnit": "+{{unit}}",
+    "addSet": "Add set",
+    "fill": "Fill from last time",
+    "fillTitle": "Replace these sets?",
+    "fillMessage": "The sets you've entered for this exercise will be replaced with last time's.",
+    "setWeight": "Set {{n}} weight",
+    "setReps": "Set {{n}} reps",
+    "deleteSet": "Delete set {{n}}",
+    "save": "Save workout",
+    "errors": {
+      "future": "That time hasn't happened yet. Pick an earlier time.",
+      "endsInFuture": "With this duration the workout would end in the future. Shorten it or pick an earlier start.",
+      "duration": "Enter whole minutes between 1 and {{max}}, or leave it empty.",
+      "noSets": "Add at least one set before saving.",
+      "set": "{{name}}, set {{n}}: {{problem}}"
+    }
   },
   "startup": {
     "loading": "Getting things ready…",

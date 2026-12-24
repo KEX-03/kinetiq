@@ -12,13 +12,13 @@ import { findPrs, type PrKind } from '@/features/progress/records';
 import { useSettings } from '@/features/settings/settings-provider';
 import { useRestTimer } from '@/features/timer/rest-timer-provider';
 import { useTheme } from '@/theme/use-theme';
-import { displayWeight, parseDecimal, toKg, weightStep, type WeightUnit } from '@/utils/units';
+import { displayWeight, weightStep, type WeightUnit } from '@/utils/units';
 
+import { parseSetInput } from './set-input';
 import {
   deleteSet,
   logSet,
   MAX_REPS,
-  MAX_WEIGHT_KG,
   removeExerciseFromWorkout,
   updateSet,
   type PreviousSet,
@@ -99,18 +99,13 @@ export function ExerciseBlock({
 
   /** Validates the inputs; returns kg and reps, or shows an error and returns null. */
   function readInputs(): { weightKg: number; reps: number } | null {
-    const weight = isBodyweight && weightText.trim() === '' ? 0 : parseDecimal(weightText);
-    const reps = parseDecimal(repsText);
-    if (weight === null || toKg(weight, unit) > MAX_WEIGHT_KG) {
-      setError(t('workout.invalidWeight'));
-      return null;
-    }
-    if (reps === null || !Number.isInteger(reps) || reps < 1 || reps > MAX_REPS) {
-      setError(t('workout.invalidReps', { max: MAX_REPS }));
+    const result = parseSetInput(weightText, repsText, unit, isBodyweight);
+    if (!result.ok) {
+      setError(result.error === 'weight' ? t('workout.invalidWeight') : t('workout.invalidReps', { max: MAX_REPS }));
       return null;
     }
     setError(null);
-    return { weightKg: toKg(weight, unit), reps };
+    return { weightKg: result.weightKg, reps: result.reps };
   }
 
   async function run(action: () => Promise<void>) {

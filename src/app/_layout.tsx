@@ -94,6 +94,12 @@ function AppNavigator() {
           // The picker draws its own title; a native header would overlap its fixed search bar.
           options={{ title: t('workout.addExercise'), presentation: 'modal', headerShown: false }}
         />
+        <Stack.Screen name="past-workout/new" options={{ title: t('pastWorkout.title') }} />
+        <Stack.Screen
+          name="past-workout/add-exercise"
+          // The picker draws its own title; a native header would overlap its fixed search bar.
+          options={{ title: t('workout.addExercise'), presentation: 'modal', headerShown: false }}
+        />
         <Stack.Screen name="exercise/[id]" options={{ title: t('exercise.title') }} />
         <Stack.Screen name="body-weight" options={{ title: t('bodyWeight.title') }} />
         <Stack.Screen

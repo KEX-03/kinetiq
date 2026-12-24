@@ -58,6 +58,11 @@ export default function TodayScreen() {
           <Button title={t('today.startWorkout')} onPress={start} disabled={starting} />
         </Card>
       )}
+      <Button
+        title={t('pastWorkout.logPast')}
+        variant="secondary"
+        onPress={() => router.push('/past-workout/new')}
+      />
     </Screen>
   );
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
 import { ANDROID_TOP_EDGES } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { useSettings } from '@/features/settings/settings-provider';
@@ -45,8 +46,13 @@ export default function HistoryScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: spacing.screen }}
         ListHeaderComponent={
-          <View style={{ marginBottom: spacing.small }}>
+          <View style={{ marginBottom: spacing.small, gap: spacing.group }}>
             <ScreenHeader title={t('history.title')} />
+            <Button
+              title={t('pastWorkout.logPast')}
+              variant="secondary"
+              onPress={() => router.push('/past-workout/new')}
+            />
           </View>
         }
         ListEmptyComponent={
