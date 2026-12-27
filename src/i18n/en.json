@@ -92,7 +92,16 @@
     "exerciseCount_other": "{{count}} exercises",
     "setCount_one": "{{count}} set",
     "setCount_other": "{{count}} sets",
-    "volume": "{{volume}} {{unit}}"
+    "volume": "{{volume}} {{unit}}",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "monthEmpty": "No workouts in {{month}}.",
+    "dayEmpty": "No workouts on this day.",
+    "showMonth": "Show whole month",
+    "legendWorkout": "Workout",
+    "a11yToday": "today",
+    "a11yWorkouts_one": "{{count}} workout",
+    "a11yWorkouts_other": "{{count}} workouts"
   },
   "progress": {
     "title": "Progress",
