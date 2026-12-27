@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
@@ -10,14 +10,19 @@ import { useSettings } from '@/features/settings/settings-provider';
 import { useRestTimer } from '@/features/timer/rest-timer-provider';
 import { useActiveWorkout } from '@/features/workouts/active-workout-provider';
 import { ExerciseBlock } from '@/features/workouts/exercise-block';
+import { WorkoutNameFields } from '@/features/workouts/workout-name-fields';
 import {
   deleteWorkout,
   durationMinutes,
   finishWorkout,
+  loadRecentWorkoutNames,
   loadWorkout,
+  updateWorkoutDetails,
   type WorkoutDetail,
 } from '@/features/workouts/workout-store';
 import { formatClockTime, formatDate } from '@/utils/time';
+
+type Details = { name: string; note: string };
 
 /** Active workout (log sets) or a finished one (review and edit sets). */
 export default function WorkoutScreen() {
@@ -29,16 +34,56 @@ export default function WorkoutScreen() {
   const [workout, setWorkout] = useState<WorkoutDetail | null | undefined>(undefined);
   /** The one exercise card showing its entry area. Unset means "the newest exercise". */
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  /** Name and note as typed. Taken from the first load only, so reloads never overwrite typing. */
+  const [details, setDetails] = useState<Details | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  /** What the database holds, to skip saving unchanged text. */
+  const saved = useRef<Details | null>(null);
+  /** Latest typed values, for saving when the screen closes. */
+  const latest = useRef<Details | null>(null);
 
   const reload = useCallback(async () => {
-    setWorkout(await loadWorkout(id));
+    const loaded = await loadWorkout(id);
+    setWorkout(loaded);
+    if (loaded && saved.current === null) {
+      const initial = { name: loaded.name ?? '', note: loaded.note ?? '' };
+      saved.current = initial;
+      latest.current = initial;
+      setDetails(initial);
+    }
   }, [id]);
 
   useFocusEffect(
     useCallback(() => {
       reload().catch((error: unknown) => Alert.alert(t('workout.loadError'), String(error)));
+      loadRecentWorkoutNames()
+        .then(setSuggestions)
+        .catch(() => {}); // suggestions are optional
     }, [reload, t]),
   );
+
+  const saveDetails = useCallback(
+    async (next: Details) => {
+      const before = saved.current;
+      if (before && before.name.trim() === next.name.trim() && before.note.trim() === next.note.trim()) return;
+      saved.current = next;
+      await updateWorkoutDetails(id, next.name, next.note);
+    },
+    [id],
+  );
+
+  // Typing then leaving with the back button doesn't always blur the field first: save on close too.
+  useEffect(
+    () => () => {
+      if (latest.current) saveDetails(latest.current).catch(() => {});
+    },
+    [saveDetails],
+  );
+
+  function changeDetails(next: Details) {
+    latest.current = next;
+    setDetails(next);
+  }
 
   if (workout === undefined) return <Screen>{null}</Screen>;
 
@@ -59,6 +104,7 @@ export default function WorkoutScreen() {
 
   async function finish() {
     skipRest();
+    if (latest.current) await saveDetails(latest.current);
     await finishWorkout(current.id);
     await refreshActiveWorkout();
     await reload(); // stay here to show the finished summary
@@ -117,6 +163,21 @@ export default function WorkoutScreen() {
         title={isActive ? t('workout.inProgress') : formatDate(current.startedAt)}
         subtitle={subtitle}
       />
+
+      {details ? (
+        <WorkoutNameFields
+          name={details.name}
+          note={details.note}
+          onChangeName={(name) => changeDetails({ ...details, name })}
+          onChangeNote={(note) => changeDetails({ ...details, note })}
+          onDone={(name, note) => {
+            saveDetails({ name, note }).catch((error: unknown) =>
+              Alert.alert(t('workout.saveError'), String(error)),
+            );
+          }}
+          suggestions={suggestions}
+        />
+      ) : null}
 
       {current.exercises.map((item) => (
         <ExerciseBlock

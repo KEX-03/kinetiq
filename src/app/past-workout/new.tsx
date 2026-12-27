@@ -13,6 +13,7 @@ import {
   convertDraftUnit,
   copyIntoDraft,
   draftStartedAt,
+  setDraftDetails,
   setDraftWhen,
   startDraft,
   useDraft,
@@ -21,7 +22,13 @@ import { validateDraft, type DraftError } from '@/features/past-workout/validate
 import { WhenCard } from '@/features/past-workout/when-card';
 import { confirmNoOverlap, describeWhenError } from '@/features/past-workout/when-checks';
 import { useSettings } from '@/features/settings/settings-provider';
-import { loadWorkoutToCopy, MAX_REPS, savePastWorkout } from '@/features/workouts/workout-store';
+import { WorkoutNameFields } from '@/features/workouts/workout-name-fields';
+import {
+  loadRecentWorkoutNames,
+  loadWorkoutToCopy,
+  MAX_REPS,
+  savePastWorkout,
+} from '@/features/workouts/workout-store';
 import { useTheme } from '@/theme/use-theme';
 import { confirmAsync } from '@/utils/confirm';
 import { localDateKey } from '@/utils/time';
@@ -38,12 +45,14 @@ export default function LogPastWorkoutScreen() {
   const draft = useDraft();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   /** Set once the workout is saved or the user chose to discard it, so leaving isn't blocked. */
   const [leaving, setLeaving] = useState(false);
   /** Blocks a second save while the first is still checking or writing (state updates too late). */
   const busy = useRef(false);
   const unit = settings.weightUnit;
-  const hasContent = (draft?.exercises.length ?? 0) > 0;
+  const hasContent =
+    (draft?.exercises.length ?? 0) > 0 || !!draft?.nameText.trim() || !!draft?.noteText.trim();
 
   // Back button, back gesture or header back with exercises entered: ask before throwing them away.
   const disablePrevention = usePreventRemove(hasContent && !leaving, ({ repeat }) => {
@@ -72,7 +81,7 @@ export default function LogPastWorkoutScreen() {
       loadWorkoutToCopy(copyFrom)
         .then((source) => {
           if (!active || !source) return;
-          copyIntoDraft(source.exercises, 'replace');
+          copyIntoDraft(source.exercises, 'replace', source.name);
           const yesterday = new Date();
           yesterday.setDate(yesterday.getDate() - 1);
           const sourceStart = new Date(source.startedAt);
@@ -95,6 +104,12 @@ export default function LogPastWorkoutScreen() {
   useEffect(() => {
     convertDraftUnit(unit);
   }, [unit]);
+
+  useEffect(() => {
+    loadRecentWorkoutNames()
+      .then(setSuggestions)
+      .catch(() => {}); // suggestions are optional
+  }, []);
 
   if (!draft) return <Screen>{null}</Screen>;
 
@@ -157,6 +172,13 @@ export default function LogPastWorkoutScreen() {
 
   return (
     <Screen>
+      <WorkoutNameFields
+        name={draft.nameText}
+        note={draft.noteText}
+        onChangeName={(nameText) => setDraftDetails({ nameText })}
+        onChangeNote={(noteText) => setDraftDetails({ noteText })}
+        suggestions={suggestions}
+      />
       <WhenCard value={draft} onChange={setDraftWhen} />
 
       {draft.exercises.length === 0 ? (

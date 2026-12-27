@@ -276,7 +276,10 @@
     "increaseReps": "Increase reps by 1",
     "invalidWeight": "Enter a valid weight.",
     "invalidReps": "Enter whole reps between 1 and {{max}}.",
-    "deleteSetTitle": "Delete set {{n}}?"
+    "deleteSetTitle": "Delete set {{n}}?",
+    "namePlaceholder": "Name this workout (e.g. Push day)",
+    "notePlaceholder": "Note (optional)",
+    "nameSuggestions": "Names you used before"
   },
   "exercise": {
     "title": "Exercise",

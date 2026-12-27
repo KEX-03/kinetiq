@@ -6,7 +6,7 @@ import { db } from '@/db/client';
 import { SCHEMA_VERSION } from '@/db/migrate';
 import { EQUIPMENT, MUSCLE_GROUPS } from '@/features/exercises/exercise-store';
 import { MAX_BODY_WEIGHT_KG } from '@/features/bodyweight/bodyweight-store';
-import { MAX_REPS, MAX_WEIGHT_KG } from '@/features/workouts/workout-store';
+import { MAX_REPS, MAX_WEIGHT_KG, WORKOUT_NAME_MAX, WORKOUT_NOTE_MAX } from '@/features/workouts/workout-store';
 import { localDateKey } from '@/utils/time';
 
 const APP_ID = 'kinetiq';
@@ -52,6 +52,8 @@ const TABLES = {
     started_at: isTime,
     finished_at: nullable(isTime),
     logged_at: addedLater(isTime), // v4
+    name: addedLater(isText(WORKOUT_NAME_MAX)), // v6
+    note: addedLater(isText(WORKOUT_NOTE_MAX)), // v6
     updated_at: isTime,
     deleted: isFlag,
   },

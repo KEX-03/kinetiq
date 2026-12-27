@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from 'react';
 import {
   StyleSheet,
   Text,
@@ -14,6 +15,7 @@ type TextFieldProps = TextInputProps & {
   label?: string;
   /** Style for the wrapper around the label and input (e.g. flex: 1 in a row). */
   containerStyle?: StyleProp<ViewStyle>;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 export function TextField({ label, style, containerStyle, ...rest }: TextFieldProps) {

@@ -23,6 +23,9 @@ export type Draft = {
   durationText: string;
   /** Unit the weight texts are in. */
   unit: WeightUnit;
+  /** Name and note as typed; blank means not set. */
+  nameText: string;
+  noteText: string;
   exercises: DraftExercise[];
 };
 /** The date and time part of a draft. Also used when changing a saved workout's date and time. */
@@ -76,6 +79,8 @@ export function startDraft(unit: WeightUnit): void {
     minute: start.getMinutes(),
     durationText: '',
     unit,
+    nameText: '',
+    noteText: '',
     exercises: [],
   });
 }
@@ -85,6 +90,10 @@ export function clearDraft(): void {
 }
 
 export function setDraftWhen(patch: Partial<When>): void {
+  update((current) => ({ ...current, ...patch }));
+}
+
+export function setDraftDetails(patch: Partial<Pick<Draft, 'nameText' | 'noteText'>>): void {
   update((current) => ({ ...current, ...patch }));
 }
 
@@ -170,11 +179,13 @@ function setToText(exercise: Exercise, set: PreviousSet, unit: WeightUnit) {
 /**
  * Copies another workout's exercises and set values into the draft, to adjust from there.
  * replace: the draft's exercises are swapped out. add: they're appended, and exercises already
- * in the draft keep their own sets. Date, time and duration are left alone.
+ * in the draft keep their own sets. Date, time and duration are left alone. The source's name fills
+ * the draft's name only if that is still blank; the note belongs to that session and isn't copied.
  */
 export function copyIntoDraft(
   items: { exercise: Exercise; sets: PreviousSet[] }[],
   mode: 'replace' | 'add',
+  name: string | null = null,
 ): void {
   update((current) => {
     const kept = mode === 'replace' ? [] : current.exercises;
@@ -185,7 +196,8 @@ export function copyIntoDraft(
         exercise: item.exercise,
         sets: item.sets.map((set) => setToText(item.exercise, set, current.unit)),
       }));
-    return { ...current, exercises: [...kept, ...added] };
+    const nameText = current.nameText.trim() === '' && name ? name : current.nameText;
+    return { ...current, nameText, exercises: [...kept, ...added] };
   });
 }
 

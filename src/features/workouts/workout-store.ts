@@ -13,6 +13,9 @@ export const MAX_WEIGHT_KG = 1000;
 export const MAX_REPS = 999;
 /** Longest duration accepted for a workout entered after the fact. */
 export const MAX_PAST_DURATION_MIN = 24 * 60;
+/** Longest workout name and note, in characters. */
+export const WORKOUT_NAME_MAX = 60;
+export const WORKOUT_NOTE_MAX = 300;
 
 export type WorkoutSet = {
   id: string;
@@ -43,6 +46,9 @@ export type WorkoutDetail = {
   finishedAt: number | null;
   /** When the workout was entered after the fact; null if it was recorded live. */
   loggedAt: number | null;
+  /** Optional name ("Push day") and note; null when not set. */
+  name: string | null;
+  note: string | null;
   exercises: WorkoutExercise[];
 };
 
@@ -53,6 +59,8 @@ export type WorkoutSummary = {
   startedAt: number;
   finishedAt: number;
   loggedAt: number | null;
+  name: string | null;
+  note: string | null;
   exerciseCount: number;
   setCount: number;
   volumeKg: number;
@@ -137,7 +145,12 @@ export async function loadWorkout(id: string): Promise<WorkoutDetail | null> {
     started_at: number;
     finished_at: number | null;
     logged_at: number | null;
-  }>('SELECT id, started_at, finished_at, logged_at FROM workouts WHERE id = ? AND deleted = 0', id);
+    name: string | null;
+    note: string | null;
+  }>(
+    'SELECT id, started_at, finished_at, logged_at, name, note FROM workouts WHERE id = ? AND deleted = 0',
+    id,
+  );
   if (!workout) return null;
 
   const exerciseRows = await db.getAllAsync<ExerciseRow & { workout_exercise_id: string }>(
@@ -177,6 +190,8 @@ export async function loadWorkout(id: string): Promise<WorkoutDetail | null> {
     startedAt: workout.started_at,
     finishedAt: workout.finished_at,
     loggedAt: workout.logged_at,
+    name: workout.name,
+    note: workout.note,
     exercises,
   };
 }
@@ -346,6 +361,7 @@ export async function finishWorkout(id: string): Promise<void> {
 
 export type WorkoutToCopy = {
   startedAt: number;
+  name: string | null;
   exercises: { exercise: Exercise; sets: PreviousSet[] }[];
 };
 
@@ -354,8 +370,8 @@ export type WorkoutToCopy = {
  * Read only. Exercises that were deleted, and exercises with no sets, are left out.
  */
 export async function loadWorkoutToCopy(id: string): Promise<WorkoutToCopy | null> {
-  const workout = await db.getFirstAsync<{ started_at: number }>(
-    'SELECT started_at FROM workouts WHERE id = ? AND deleted = 0 AND finished_at IS NOT NULL',
+  const workout = await db.getFirstAsync<{ started_at: number; name: string | null }>(
+    'SELECT started_at, name FROM workouts WHERE id = ? AND deleted = 0 AND finished_at IS NOT NULL',
     id,
   );
   if (!workout) return null;
@@ -383,7 +399,7 @@ export async function loadWorkoutToCopy(id: string): Promise<WorkoutToCopy | nul
         .map((set) => ({ weightKg: set.weight_kg, reps: set.reps })),
     }))
     .filter((item) => item.sets.length > 0);
-  return { startedAt: workout.started_at, exercises };
+  return { startedAt: workout.started_at, name: workout.name, exercises };
 }
 
 export type PastWorkoutInput = {
@@ -391,6 +407,9 @@ export type PastWorkoutInput = {
   startedAt: number;
   /** Whole minutes, or null if the user didn't record how long it took. */
   durationMin: number | null;
+  /** Optional name and note, as typed; blank means not set. */
+  name?: string;
+  note?: string;
   /** In workout order. Exercises without sets are skipped. */
   exercises: { exerciseId: string; sets: PreviousSet[] }[];
 };
@@ -432,12 +451,14 @@ export async function savePastWorkout(input: PastWorkoutInput): Promise<string> 
 
   await db.withExclusiveTransactionAsync(async (txn) => {
     await txn.runAsync(
-      `INSERT INTO workouts (id, started_at, finished_at, logged_at, updated_at, deleted)
-       VALUES (?, ?, ?, ?, ?, 0)`,
+      `INSERT INTO workouts (id, started_at, finished_at, logged_at, name, note, updated_at, deleted)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
       workoutId,
       input.startedAt,
       finishedAt,
       now,
+      cleanText(input.name, WORKOUT_NAME_MAX),
+      cleanText(input.note, WORKOUT_NOTE_MAX),
       now,
     );
 
@@ -584,11 +605,13 @@ export async function listFinishedWorkouts(): Promise<WorkoutSummary[]> {
     started_at: number;
     finished_at: number;
     logged_at: number | null;
+    name: string | null;
+    note: string | null;
     exercise_count: number;
     set_count: number;
     volume_kg: number;
   }>(
-    `SELECT w.id, w.started_at, w.finished_at, w.logged_at,
+    `SELECT w.id, w.started_at, w.finished_at, w.logged_at, w.name, w.note,
        COUNT(DISTINCT s.exercise_id) AS exercise_count,
        COUNT(s.id) AS set_count,
        COALESCE(SUM(s.weight_kg * s.reps), 0) AS volume_kg
@@ -603,8 +626,40 @@ export async function listFinishedWorkouts(): Promise<WorkoutSummary[]> {
     startedAt: row.started_at,
     finishedAt: row.finished_at,
     loggedAt: row.logged_at,
+    name: row.name,
+    note: row.note,
     exerciseCount: row.exercise_count,
     setCount: row.set_count,
     volumeKg: row.volume_kg,
   }));
+}
+
+/** Trimmed text, cut to `max` characters; null when blank. */
+function cleanText(text: string | null | undefined, max: number): string | null {
+  const trimmed = (text ?? '').trim().slice(0, max).trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+/** Sets a workout's name and note (live or finished). Blank text clears them. */
+export async function updateWorkoutDetails(id: string, name: string, note: string): Promise<void> {
+  await db.runAsync(
+    'UPDATE workouts SET name = ?, note = ?, updated_at = ? WHERE id = ? AND deleted = 0',
+    cleanText(name, WORKOUT_NAME_MAX),
+    cleanText(note, WORKOUT_NOTE_MAX),
+    Date.now(),
+    id,
+  );
+}
+
+/** Names used before, most recently used first, each once. For suggestions while naming a workout. */
+export async function loadRecentWorkoutNames(limit = 6): Promise<string[]> {
+  const rows = await db.getAllAsync<{ name: string }>(
+    `SELECT name FROM workouts
+     WHERE deleted = 0 AND name IS NOT NULL
+     GROUP BY name
+     ORDER BY MAX(started_at) DESC
+     LIMIT ?`,
+    limit,
+  );
+  return rows.map((row) => row.name);
 }

@@ -185,6 +185,7 @@ The app is offline-first and is designed so that optional cloud sync can be adde
 - Logged sets are never moved between exercises. Editing an exercise changes how it's described; a different movement is a variation with its own history.
 - Rest days live in `rest_days`, one live row per local calendar day (`YYYY-MM-DD`). Removing a mark sets `deleted = 1`; marking the day again revives that row. Missed days and streaks are never stored; they are worked out from workouts and rest days.
 - History, "last time" and records are ordered by workout start (`started_at`, then `id` as a tie-break) and only count finished workouts. A workout entered after the fact has `logged_at` set; if no duration was given it is stored with `finished_at = started_at`.
+- A workout can have an optional `name` and `note` (both `NULL` when not set; blank text is stored as `NULL`). Name suggestions are the distinct names already used, most recent first.
 
 ## Roadmap
 

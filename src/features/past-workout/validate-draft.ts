@@ -81,7 +81,13 @@ export function validateDraft(
   if (exercises.length === 0) return { ok: false, error: { kind: 'noSets' } };
   return {
     ok: true,
-    input: { startedAt: when.startedAt, durationMin: when.durationMin, exercises },
+    input: {
+      startedAt: when.startedAt,
+      durationMin: when.durationMin,
+      name: draft.nameText,
+      note: draft.noteText,
+      exercises,
+    },
     skipped,
   };
 }

@@ -39,7 +39,7 @@ export default function CopyFromWorkoutScreen() {
   );
 
   function copy(source: WorkoutToCopy, mode: 'replace' | 'add') {
-    copyIntoDraft(source.exercises, mode);
+    copyIntoDraft(source.exercises, mode, source.name);
     router.back();
   }
 

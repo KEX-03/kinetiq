@@ -99,6 +99,13 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_rest_days_date ON rest_days(date);
   `,
+
+  // v6: an optional name ("Push day") and note per workout. NULL means not set; restoring an
+  // older backup writes NULL here.
+  `
+  ALTER TABLE workouts ADD COLUMN name TEXT;
+  ALTER TABLE workouts ADD COLUMN note TEXT;
+  `,
 ];
 
 /** Schema version after all migrations run (what PRAGMA user_version ends up as). */
