@@ -279,7 +279,9 @@
     "deleteSetTitle": "Delete set {{n}}?",
     "namePlaceholder": "Name this workout (e.g. Push day)",
     "notePlaceholder": "Note (optional)",
-    "nameSuggestions": "Names you used before"
+    "nameSuggestions": "Names you used before",
+    "finishNameHint": "Give it a name so it's easy to find later.",
+    "finishWithoutName": "Finish without a name"
   },
   "exercise": {
     "title": "Exercise",

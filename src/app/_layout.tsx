@@ -105,6 +105,10 @@ function AppNavigator() {
           options={{ title: t('pastWorkout.copyFrom'), presentation: 'modal' }}
         />
         <Stack.Screen
+          name="workout/finish/[id]"
+          options={{ title: t('workout.finish'), presentation: 'modal' }}
+        />
+        <Stack.Screen
           name="workout/edit-time/[id]"
           options={{ title: t('pastWorkout.editTime'), presentation: 'modal' }}
         />

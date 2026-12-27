@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { durationMinutes, type WorkoutSummary } from '@/features/workouts/workout-store';
 import { useTheme } from '@/theme/use-theme';
-import { formatClockTime, formatDate, localDateKey, parseDateKey } from '@/utils/time';
+import { formatClockTime, formatDate, formatShortDate, localDateKey, parseDateKey } from '@/utils/time';
 
 type Props = {
   workout: WorkoutSummary;
@@ -29,10 +29,12 @@ export function LastWorkoutCard({ workout, exerciseNames, today, onOpen, onLogAg
         ? t('train.agoYesterday')
         : t('train.agoDays', { count: daysAgo });
   const facts = [
+    workout.name ? formatShortDate(workout.startedAt) : null,
     formatClockTime(workout.startedAt),
     minutes === null ? null : t('train.minutes', { minutes }),
     t('history.setCount', { count: workout.setCount }),
   ].filter(Boolean);
+  const subline = (workout.name ? workout.note : null) ?? exerciseNames.join(', ');
 
   return (
     <View
@@ -48,10 +50,13 @@ export function LastWorkoutCard({ workout, exerciseNames, today, onOpen, onLogAg
           accessibilityRole="button"
           onPress={onOpen}
           style={({ pressed }) => [styles.details, pressed && styles.pressed]}>
-          <Text style={[typography.statValue, { color: colors.text }]}>{formatDate(workout.startedAt)}</Text>
-          {exerciseNames.length > 0 ? (
+          <Text numberOfLines={1} style={[typography.statValue, { color: colors.text }]}>
+            {workout.name ?? formatDate(workout.startedAt)}
+          </Text>
+          {/* A named workout shows its note; otherwise (or without a note) the exercises. */}
+          {subline ? (
             <Text numberOfLines={1} style={[typography.body, { color: colors.textSecondary }]}>
-              {exerciseNames.join(', ')}
+              {subline}
             </Text>
           ) : null}
           <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>

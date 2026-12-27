@@ -663,3 +663,22 @@ export async function loadRecentWorkoutNames(limit = 6): Promise<string[]> {
   );
   return rows.map((row) => row.name);
 }
+
+export type FinishInfo = { name: string | null; note: string | null; setCount: number; finished: boolean };
+
+/** What the finish prompt needs: the workout's name, note and logged sets. Null if it's gone. */
+export async function loadFinishInfo(id: string): Promise<FinishInfo | null> {
+  const row = await db.getFirstAsync<{
+    name: string | null;
+    note: string | null;
+    finished_at: number | null;
+    set_count: number;
+  }>(
+    `SELECT w.name, w.note, w.finished_at,
+       (SELECT COUNT(*) FROM sets s WHERE s.workout_id = w.id AND s.deleted = 0) AS set_count
+     FROM workouts w WHERE w.id = ? AND w.deleted = 0`,
+    id,
+  );
+  if (!row) return null;
+  return { name: row.name, note: row.note, setCount: row.set_count, finished: row.finished_at !== null };
+}

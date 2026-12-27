@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
@@ -34,50 +34,53 @@ export default function WorkoutScreen() {
   const [workout, setWorkout] = useState<WorkoutDetail | null | undefined>(undefined);
   /** The one exercise card showing its entry area. Unset means "the newest exercise". */
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  /** Name and note as typed. Taken from the first load only, so reloads never overwrite typing. */
+  /**
+   * Name and note as typed. Read from the database when the screen comes into view (the finish
+   * prompt may have changed them), never on the reloads after logging a set, so typing isn't lost.
+   */
   const [details, setDetails] = useState<Details | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   /** What the database holds, to skip saving unchanged text. */
   const saved = useRef<Details | null>(null);
-  /** Latest typed values, for saving when the screen closes. */
+  /** Latest typed values, for saving when the screen goes out of view. */
   const latest = useRef<Details | null>(null);
 
-  const reload = useCallback(async () => {
-    const loaded = await loadWorkout(id);
-    setWorkout(loaded);
-    if (loaded && saved.current === null) {
-      const initial = { name: loaded.name ?? '', note: loaded.note ?? '' };
-      saved.current = initial;
-      latest.current = initial;
-      setDetails(initial);
-    }
-  }, [id]);
-
-  useFocusEffect(
-    useCallback(() => {
-      reload().catch((error: unknown) => Alert.alert(t('workout.loadError'), String(error)));
-      loadRecentWorkoutNames()
-        .then(setSuggestions)
-        .catch(() => {}); // suggestions are optional
-    }, [reload, t]),
+  const reload = useCallback(
+    async (readDetails = false) => {
+      const loaded = await loadWorkout(id);
+      setWorkout(loaded);
+      if (loaded && (readDetails || saved.current === null)) {
+        const initial = { name: loaded.name ?? '', note: loaded.note ?? '' };
+        saved.current = initial;
+        latest.current = initial;
+        setDetails(initial);
+      }
+    },
+    [id],
   );
 
   const saveDetails = useCallback(
     async (next: Details) => {
       const before = saved.current;
-      if (before && before.name.trim() === next.name.trim() && before.note.trim() === next.note.trim()) return;
+      if (before && before.name.trim() === next.name.trim() && before.note.trim() === next.note.trim())
+        return;
       saved.current = next;
       await updateWorkoutDetails(id, next.name, next.note);
     },
     [id],
   );
 
-  // Typing then leaving with the back button doesn't always blur the field first: save on close too.
-  useEffect(
-    () => () => {
-      if (latest.current) saveDetails(latest.current).catch(() => {});
-    },
-    [saveDetails],
+  useFocusEffect(
+    useCallback(() => {
+      reload(true).catch((error: unknown) => Alert.alert(t('workout.loadError'), String(error)));
+      loadRecentWorkoutNames()
+        .then(setSuggestions)
+        .catch(() => {}); // suggestions are optional
+      // Leaving (back, or opening another screen) doesn't always blur the field first: save here too.
+      return () => {
+        if (latest.current) saveDetails(latest.current).catch(() => {});
+      };
+    }, [reload, saveDetails, t]),
   );
 
   function changeDetails(next: Details) {
@@ -104,7 +107,6 @@ export default function WorkoutScreen() {
 
   async function finish() {
     skipRest();
-    if (latest.current) await saveDetails(latest.current);
     await finishWorkout(current.id);
     await refreshActiveWorkout();
     await reload(); // stay here to show the finished summary
@@ -117,12 +119,18 @@ export default function WorkoutScreen() {
     router.back();
   }
 
-  function confirmFinish() {
+  async function confirmFinish() {
     if (setCount === 0) {
       Alert.alert(t('workout.emptyTitle'), t('workout.emptyMessage'), [
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('workout.discard'), style: 'destructive', onPress: () => remove() },
       ]);
+      return;
+    }
+    if (latest.current) await saveDetails(latest.current);
+    // No name yet: a sheet asks for one (Android alerts can't hold a text field).
+    if (!latest.current?.name.trim()) {
+      router.push({ pathname: '/workout/finish/[id]', params: { id: current.id } });
       return;
     }
     Alert.alert(t('workout.finishTitle'), t('workout.finishMessage', { count: setCount }), [
@@ -147,22 +155,25 @@ export default function WorkoutScreen() {
   const minutes =
     current.finishedAt === null
       ? null
-      : durationMinutes({ startedAt: current.startedAt, finishedAt: current.finishedAt, loggedAt: current.loggedAt });
-  const subtitle = isActive
+      : durationMinutes({
+          startedAt: current.startedAt,
+          finishedAt: current.finishedAt,
+          loggedAt: current.loggedAt,
+        });
+  const summary = isActive
     ? t('workout.startedAt', { time })
     : minutes === null
       ? t('workout.finishedSummaryNoDuration', { time, count: setCount })
       : t('workout.finishedSummary', { time, minutes, count: setCount });
+  // The name as typed, so titles follow along; a named workout's date moves to the subtitle.
+  const name = details?.name.trim() ?? '';
+  const date = formatDate(current.startedAt);
+  const subtitle = name && !isActive ? `${date} · ${summary}` : summary;
 
   return (
     <Screen>
-      <Stack.Screen
-        options={{ title: isActive ? t('workout.activeTitle') : formatDate(current.startedAt) }}
-      />
-      <Card
-        title={isActive ? t('workout.inProgress') : formatDate(current.startedAt)}
-        subtitle={subtitle}
-      />
+      <Stack.Screen options={{ title: name || (isActive ? t('workout.activeTitle') : date) }} />
+      <Card title={name || (isActive ? t('workout.inProgress') : date)} subtitle={subtitle} />
 
       {details ? (
         <WorkoutNameFields
