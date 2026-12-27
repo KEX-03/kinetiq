@@ -9,6 +9,7 @@ import { LoadingScreen } from '@/components/loading-screen';
 import { migrate } from '@/db/migrate';
 import { SettingsProvider } from '@/features/settings/settings-provider';
 import { applyTheme, loadSettings, type Settings } from '@/features/settings/settings-store';
+import { FreeTimerProvider } from '@/features/timer/free-timer-provider';
 import { RestTimerProvider } from '@/features/timer/rest-timer-provider';
 import { ActiveWorkoutProvider } from '@/features/workouts/active-workout-provider';
 import { getActiveWorkout, type ActiveWorkout } from '@/features/workouts/workout-store';
@@ -67,7 +68,9 @@ export default function RootLayout() {
     <SettingsProvider initialSettings={startup.settings}>
       <ActiveWorkoutProvider initialActiveWorkout={startup.activeWorkout}>
         <RestTimerProvider>
-          <AppNavigator />
+          <FreeTimerProvider>
+            <AppNavigator />
+          </FreeTimerProvider>
         </RestTimerProvider>
       </ActiveWorkoutProvider>
     </SettingsProvider>

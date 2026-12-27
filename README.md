@@ -16,12 +16,13 @@
 - Each set shows what you did last time, so you know what to beat.
 - Bodyweight exercises log reps only, with optional added weight.
 - Edit or delete any set. Unfinished workouts survive the app being closed and can be resumed.
+- Name a workout ("Push day") and add a short note. Names you used before are one tap away, and finishing an unnamed workout offers to name it.
 - Large tap targets for sweaty hands, and the screen stays awake during a workout.
 
 ### Train tab
 
 - Start or resume a workout, or log a past one.
-- Your streak and this week at a glance (trained, rest and missed days), your last workout with a "Log again" shortcut, this month's workouts, sets, volume and time, and your latest personal records.
+- A countdown (quick 30 s to 5 min presets, ±15 s) and a stopwatch for planks, warm-ups and other timed work, no workout needed. The countdown beeps at zero and notifies on the lock screen; both keep running when the app is closed.
 
 ### Log a past workout
 
@@ -164,7 +165,7 @@ src/
 │   ├── progress/      Charts and personal records
 │   ├── settings/      User preferences
 │   ├── timer/         Rest timer and notifications
-│   ├── train/         Train tab overview (week, last workout, month stats, recent records)
+│   ├── train/         Train tab timer card
 │   └── workouts/      Workout logging
 ├── db/            Database client, migrations and built-in exercise data
 ├── i18n/          Translations (en.json holds every visible string)
@@ -193,6 +194,8 @@ The app is offline-first and is designed so that optional cloud sync can be adde
 - [x] **Exercise editing and variations**, and the new design.
 - [x] **Log past workouts, History calendar** (rest days, missed days, streaks), swipeable tabs and the Train overview.
 - [ ] **Training schedule.** Plan which days you train and what. The Train tab then shows today's planned session, a suggested workout and how you're tracking against the plan, and the calendar can tell planned rest days from missed sessions on its own.
+- [ ] **Timed sets.** Log duration-based exercises (plank, cycling) inside a workout, with their own records.
+- [ ] **Custom circuits.** Build your own circuits with work and rest intervals; the Train timer gains an interval mode with them.
 - [ ] **Phase 2: optional account and cloud sync** across devices.
 - [ ] **Later**
   - nutrition tracking and recipes

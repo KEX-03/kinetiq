@@ -82,29 +82,6 @@
     "inProgress": "Workout in progress",
     "resumeWorkout": "Resume workout"
   },
-  "train": {
-    "thisWeek": "This week",
-    "openHistory": "Opens History",
-    "lastWorkout": "Last workout",
-    "agoToday": "Today",
-    "agoYesterday": "Yesterday",
-    "agoDays_one": "{{count}} day ago",
-    "agoDays_other": "{{count}} days ago",
-    "statWorkouts": "Workouts",
-    "statSets": "Sets",
-    "statVolume": "Volume",
-    "statTime": "Time",
-    "hoursMinutes": "{{hours}}h {{minutes}}m",
-    "minutes": "{{minutes}}m",
-    "recentRecords": "Recent records",
-    "noRecords": "Beat a previous best and your records show up here.",
-    "firstWorkoutHint": "Your streak, stats and records show up here after your first workout.",
-    "streakShort_one": "{{count}}-day streak",
-    "streakShort_other": "{{count}}-day streak",
-    "logAgain": "Log again",
-    "weekWorkouts_one": "{{count}} workout this week",
-    "weekWorkouts_other": "{{count}} workouts this week"
-  },
   "history": {
     "title": "History",
     "empty": "No finished workouts yet. Your workouts will show up here.",
@@ -366,7 +343,22 @@
     "exactLater": "Not now",
     "exactCardTitle": "Rest alerts",
     "exactCardHint": "Rest alerts may arrive late while the phone is locked. Allow alarms so they arrive on time.",
-    "exactCardButton": "Allow on-time alerts"
+    "exactCardButton": "Allow on-time alerts",
+    "free": {
+      "title": "Timer",
+      "countdown": "Countdown",
+      "stopwatch": "Stopwatch",
+      "start": "Start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "reset": "Reset",
+      "seconds": "{{seconds}} s",
+      "minutes": "{{minutes}} min",
+      "remainingLabel": "Time remaining: {{time}}",
+      "elapsedLabel": "Time: {{time}}",
+      "notificationTitle": "Timer done",
+      "notificationBody": "Your countdown is over."
+    }
   },
   "muscleGroups": {
     "chest": "Chest",

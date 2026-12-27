@@ -83,14 +83,15 @@ async function explainExactAlarmsOnce(): Promise<void> {
 }
 
 /** Schedules the "rest over" alert. Returns its id, or null if notifications aren't allowed. */
-export async function scheduleRestEnd(endsAt: number): Promise<string | null> {
+export function scheduleRestEnd(endsAt: number): Promise<string | null> {
+  return scheduleTimerEnd(endsAt, i18n.t('timer.notificationTitle'), i18n.t('timer.notificationBody'));
+}
+
+/** Schedules a timer alert at endsAt. Returns its id, or null if notifications aren't allowed. */
+export async function scheduleTimerEnd(endsAt: number, title: string, body: string): Promise<string | null> {
   if (!(await ensurePermission())) return null;
   const id = await Notifications.scheduleNotificationAsync({
-    content: {
-      title: i18n.t('timer.notificationTitle'),
-      body: i18n.t('timer.notificationBody'),
-      sound: 'default',
-    },
+    content: { title, body, sound: 'default' },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: endsAt,
@@ -103,6 +104,7 @@ export async function scheduleRestEnd(endsAt: number): Promise<string | null> {
   return id;
 }
 
+/** Cancels a scheduled rest or timer alert. */
 export async function cancelRestEnd(notificationId: string | null | undefined): Promise<void> {
   if (!notificationId) return;
   await Notifications.cancelScheduledNotificationAsync(notificationId);
