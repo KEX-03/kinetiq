@@ -6,29 +6,40 @@ export function formatDuration(totalSeconds: number): string {
   return `${minutes}:${rest.toString().padStart(2, '0')}`;
 }
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Formats a date in the device's language. Formatters are created once per set of options and
+ * reused: creating one is slow on Android (Hermes), and toLocaleDateString() creates one per call.
+ */
+export function formatWith(ms: number, options: Intl.DateTimeFormatOptions): string {
+  const key = JSON.stringify(options);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(undefined, options);
+    formatters.set(key, formatter);
+  }
+  return formatter.format(ms);
+}
+
 /** Time of day in the device's locale, e.g. "14:05" or "2:05 PM". */
 export function formatClockTime(ms: number): string {
-  return new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return formatWith(ms, { hour: 'numeric', minute: '2-digit' });
 }
 
 /** Date in the device's locale, e.g. "Wed, 25 Nov 2026". */
 export function formatDate(ms: number): string {
-  return new Date(ms).toLocaleDateString(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return formatWith(ms, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** Short date in the device's locale, e.g. "25 Nov". */
 export function formatShortDate(ms: number): string {
-  return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return formatWith(ms, { day: 'numeric', month: 'short' });
 }
 
 /** Weekday and date in the device's locale, e.g. "Wednesday, 25 November" (screen header labels). */
 export function formatLongDate(ms: number): string {
-  return new Date(ms).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  return formatWith(ms, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 /** Local calendar day as YYYY-MM-DD (not UTC, so late-evening entries stay on the right day). */

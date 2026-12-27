@@ -87,6 +87,18 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE workouts ADD COLUMN logged_at INTEGER;
   `,
+
+  // v5: days the user marked as rest days on the History calendar. One live row per date;
+  // unmarking sets deleted = 1, marking again revives that row.
+  `
+  CREATE TABLE rest_days (
+    id TEXT PRIMARY KEY NOT NULL,
+    date TEXT NOT NULL, -- local calendar day, YYYY-MM-DD
+    updated_at INTEGER NOT NULL,
+    deleted INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_rest_days_date ON rest_days(date);
+  `,
 ];
 
 /** Schema version after all migrations run (what PRAGMA user_version ends up as). */

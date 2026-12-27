@@ -34,7 +34,7 @@ export default function LogPastWorkoutScreen() {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
   const { settings } = useSettings();
-  const { copyFrom } = useLocalSearchParams<{ copyFrom?: string }>();
+  const { copyFrom, date } = useLocalSearchParams<{ copyFrom?: string; date?: string }>();
   const draft = useDraft();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -62,9 +62,12 @@ export default function LogPastWorkoutScreen() {
 
   // A fresh draft each time the screen opens; it's dropped when the screen closes.
   // "Log again" opens it with copyFrom: that workout's sets, dated yesterday at the same time.
+  // The History calendar opens it with date: an earlier day (today keeps the "an hour ago" default).
   useEffect(() => {
     let active = true;
     startDraft(unit);
+    // Opened from an empty day on the History calendar: that day, at the default time of day.
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < localDateKey()) setDraftWhen({ date });
     if (copyFrom) {
       loadWorkoutToCopy(copyFrom)
         .then((source) => {

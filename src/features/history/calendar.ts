@@ -1,12 +1,23 @@
 import { getCalendars } from 'expo-localization';
 
-import { localDateKey } from '@/utils/time';
+import { formatWith, localDateKey } from '@/utils/time';
 
 /** A calendar month in local time; `month` is 0–11 like Date. */
 export type Month = { year: number; month: number };
 
-/** How a day looks on the History calendar. Today is marked separately. */
-export type DayStatus = 'workout' | 'none';
+/**
+ * How a day looks on the History calendar. Today is marked separately and is never "missed":
+ * there's still time to train.
+ */
+export type DayStatus = 'workout' | 'rest' | 'missed' | 'none';
+
+export type CalendarData = {
+  /** Finished workouts per day, oldest day first. */
+  workoutDays: Map<string, number>;
+  restDays: Set<string>;
+  /** Today's key (YYYY-MM-DD). */
+  today: string;
+};
 
 export function monthOf(date: Date): Month {
   return { year: date.getFullYear(), month: date.getMonth() };
@@ -15,6 +26,11 @@ export function monthOf(date: Date): Month {
 /** Built with new Date(y, m, 1) so clock changes can't push it into the wrong month. */
 export function addMonths(value: Month, count: number): Month {
   return monthOf(new Date(value.year, value.month + count, 1));
+}
+
+/** Whole months from a to b (negative if b is before a). */
+export function monthsBetween(a: Month, b: Month): number {
+  return (b.year - a.year) * 12 + (b.month - a.month);
 }
 
 export function isSameMonth(a: Month, b: Month): boolean {
@@ -57,15 +73,30 @@ export function monthGrid(value: Month, firstDay: number): (string | null)[][] {
 export function weekdayLabels(firstDay: number): string[] {
   // 4 January 2026 is a Sunday.
   return Array.from({ length: 7 }, (_, i) =>
-    new Date(2026, 0, 4 + ((firstDay + i) % 7)).toLocaleDateString(undefined, { weekday: 'narrow' }),
+    formatWith(new Date(2026, 0, 4 + ((firstDay + i) % 7)).getTime(), { weekday: 'narrow' }),
   );
 }
 
 /** Month name and year in the device's language, e.g. "December 2026". */
 export function formatMonth(value: Month): string {
-  return new Date(value.year, value.month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return formatWith(new Date(value.year, value.month, 1).getTime(), { month: 'long', year: 'numeric' });
 }
 
-export function dayStatus(key: string, workoutDays: Map<string, number>): DayStatus {
-  return workoutDays.has(key) ? 'workout' : 'none';
+/** The day of the first workout ever, or null without any. Days before it are never "missed". */
+export function firstWorkoutDay(workoutDays: Map<string, number>): string | null {
+  return workoutDays.keys().next().value ?? null;
+}
+
+/**
+ * workout: trained that day (wins over a rest mark). rest: marked as a rest day.
+ * missed: an empty day after the first workout and before today. none: everything else,
+ * including today while it's still empty and every future day.
+ * Day keys are YYYY-MM-DD, so comparing them as strings compares the dates.
+ */
+export function dayStatus(key: string, data: CalendarData, firstDay: string | null): DayStatus {
+  if (data.workoutDays.has(key)) return 'workout';
+  if (key > data.today) return 'none';
+  if (data.restDays.has(key)) return 'rest';
+  if (key < data.today && firstDay !== null && key > firstDay) return 'missed';
+  return 'none';
 }

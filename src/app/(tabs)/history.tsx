@@ -1,14 +1,21 @@
+import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ANDROID_TOP_EDGES } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
-import { addMonths, formatMonth, isSameMonth, monthOf, monthRange, type Month } from '@/features/history/calendar';
-import { loadWorkoutDays } from '@/features/history/history-store';
+import {
+  formatMonth,
+  monthOf,
+  monthRange,
+  type DayStatus,
+  type Month,
+} from '@/features/history/calendar';
+import { loadRestDays, loadWorkoutDays, markRestDay, unmarkRestDay } from '@/features/history/history-store';
 import { MonthCalendar } from '@/features/history/month-calendar';
 import { RestTimerBar } from '@/features/timer/rest-timer-bar';
 import { listFinishedWorkouts, type WorkoutSummary } from '@/features/workouts/workout-store';
@@ -17,8 +24,9 @@ import { useTheme } from '@/theme/use-theme';
 import { formatLongDate, localDateKey, parseDateKey } from '@/utils/time';
 
 const NO_DAYS = new Map<string, number>();
+const NO_REST_DAYS = new Set<string>();
 
-type Loaded = { workouts: WorkoutSummary[]; workoutDays: Map<string, number> };
+type Loaded = { workouts: WorkoutSummary[]; workoutDays: Map<string, number>; restDays: Set<string> };
 
 /** Month calendar of training days, then the workouts of that month (or of the tapped day). */
 export default function HistoryScreen() {
@@ -35,9 +43,9 @@ export default function HistoryScreen() {
     useCallback(() => {
       let active = true;
       setToday(localDateKey());
-      Promise.all([listFinishedWorkouts(), loadWorkoutDays()])
-        .then(([workouts, workoutDays]) => {
-          if (active) setData({ workouts, workoutDays });
+      Promise.all([listFinishedWorkouts(), loadWorkoutDays(), loadRestDays()])
+        .then(([workouts, workoutDays, restDays]) => {
+          if (active) setData({ workouts, workoutDays, restDays });
         })
         .catch(() => {
           if (active) setLoadError(true);
@@ -48,24 +56,65 @@ export default function HistoryScreen() {
     }, []),
   );
 
-  const currentMonth = monthOf(new Date(parseDateKey(today)));
+  // The list follows the calendar a moment later, so a month change shows the new grid first.
+  const listMonth = useDeferredValue(month);
+  const listDay = useDeferredValue(selectedDay);
   const visible = useMemo(() => {
     if (!data) return [];
-    const { start, end } = monthRange(month);
+    const { start, end } = monthRange(listMonth);
     return data.workouts.filter((workout) =>
-      selectedDay
-        ? localDateKey(new Date(workout.startedAt)) === selectedDay
+      listDay
+        ? localDateKey(new Date(workout.startedAt)) === listDay
         : workout.startedAt >= start && workout.startedAt < end,
     );
-  }, [data, month, selectedDay]);
+  }, [data, listMonth, listDay]);
 
-  function changeMonth(step: -1 | 1) {
+  function changeMonth(value: Month) {
     setSelectedDay(null);
-    setMonth((value) => addMonths(value, step));
+    setMonth(value);
   }
 
-  function toggleDay(key: string) {
-    setSelectedDay((value) => (value === key ? null : key));
+  const calendarData = useMemo(
+    () => ({ workoutDays: data?.workoutDays ?? NO_DAYS, restDays: data?.restDays ?? NO_REST_DAYS, today }),
+    [data, today],
+  );
+
+  async function changeRestDay(key: string, rest: boolean) {
+    try {
+      if (rest) await markRestDay(key);
+      else await unmarkRestDay(key);
+      const restDays = await loadRestDays();
+      setData((value) => (value ? { ...value, restDays } : value));
+      Haptics.selectionAsync().catch(() => {});
+    } catch (e) {
+      Alert.alert(t('history.restDayError'), String(e));
+    }
+  }
+
+  function logOn(key: string) {
+    router.push({ pathname: '/past-workout/new', params: { date: key } });
+  }
+
+  /** A training day filters the list; an empty or rest day offers to mark it or log a workout on it. */
+  function onDayPress(key: string, status: DayStatus) {
+    if (status === 'workout') {
+      setSelectedDay((value) => (value === key ? null : key));
+      return;
+    }
+    if (key > today) return;
+    const isRest = status === 'rest';
+    Alert.alert(
+      formatLongDate(parseDateKey(key)),
+      isRest ? t('history.restDayMessage') : undefined,
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('pastWorkout.logPast'), onPress: () => logOn(key) },
+        isRest
+          ? { text: t('history.removeRestDay'), style: 'destructive', onPress: () => changeRestDay(key, false) }
+          : { text: t('history.markRestDay'), onPress: () => changeRestDay(key, true) },
+      ],
+      { cancelable: true },
+    );
   }
 
   const emptyText = loadError
@@ -102,11 +151,9 @@ export default function HistoryScreen() {
             </View>
             <MonthCalendar
               month={month}
-              today={today}
-              workoutDays={data?.workoutDays ?? NO_DAYS}
+              data={calendarData}
               selectedDay={selectedDay}
-              canGoForward={!isSameMonth(month, currentMonth)}
-              onDayPress={toggleDay}
+              onDayPress={onDayPress}
               onMonthChange={changeMonth}
             />
             <View style={styles.listHeader}>

@@ -87,10 +87,19 @@ const TABLES = {
     updated_at: isTime,
     deleted: isFlag,
   },
+  rest_days: {
+    id: isId,
+    date: isDateKey,
+    updated_at: isTime,
+    deleted: isFlag,
+  },
 } satisfies Record<string, Record<string, Check>>;
 
 type TableName = keyof typeof TABLES;
 const TABLE_NAMES = Object.keys(TABLES) as TableName[];
+
+/** Tables added after MIN_SCHEMA_VERSION. Older backups don't have them; they restore as empty. */
+const TABLES_ADDED_LATER: ReadonlySet<TableName> = new Set(['rest_days']); // v5
 
 export type Backup = {
   app: typeof APP_ID;
@@ -165,7 +174,7 @@ export function validateBackup(value: unknown): Backup {
   const ids = {} as Record<TableName, Set<string>>;
 
   for (const table of TABLE_NAMES) {
-    const rows = rawData[table];
+    const rows = rawData[table] === undefined && TABLES_ADDED_LATER.has(table) ? [] : rawData[table];
     if (!Array.isArray(rows)) throw new BackupError('invalidData', table);
     const checks: Record<string, Check> = TABLES[table];
     ids[table] = new Set();
