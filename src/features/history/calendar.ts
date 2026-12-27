@@ -1,6 +1,6 @@
 import { getCalendars } from 'expo-localization';
 
-import { formatWith, localDateKey } from '@/utils/time';
+import { formatWith, localDateKey, parseDateKey } from '@/utils/time';
 
 /** A calendar month in local time; `month` is 0–11 like Date. */
 export type Month = { year: number; month: number };
@@ -99,4 +99,37 @@ export function dayStatus(key: string, data: CalendarData, firstDay: string | nu
   if (data.restDays.has(key)) return 'rest';
   if (key < data.today && firstDay !== null && key > firstDay) return 'missed';
   return 'none';
+}
+
+export type MonthSummary = { workouts: number; restDays: number; missedDays: number };
+
+/** Totals for one month: finished workouts, rest days and missed days (see dayStatus). */
+export function summarizeMonth(value: Month, data: CalendarData, firstDay: string | null): MonthSummary {
+  const summary: MonthSummary = { workouts: 0, restDays: 0, missedDays: 0 };
+  const daysInMonth = new Date(value.year, value.month + 1, 0).getDate();
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = localDateKey(new Date(value.year, value.month, day));
+    const status = dayStatus(key, data, firstDay);
+    if (status === 'workout') summary.workouts += data.workoutDays.get(key) ?? 0;
+    else if (status === 'rest') summary.restDays++;
+    else if (status === 'missed') summary.missedDays++;
+  }
+  return summary;
+}
+
+/**
+ * Days in a row with a workout or a rest mark, counting back from today. An empty today doesn't
+ * break the streak (there's still time to train): counting then starts at yesterday.
+ */
+export function currentStreak(data: CalendarData): number {
+  const kept = (key: string) => data.workoutDays.has(key) || data.restDays.has(key);
+  // setDate() moves by local calendar days, so a clock change can't skip or repeat a day.
+  const day = new Date(parseDateKey(data.today));
+  if (!kept(data.today)) day.setDate(day.getDate() - 1);
+  let count = 0;
+  while (kept(localDateKey(day))) {
+    count++;
+    day.setDate(day.getDate() - 1);
+  }
+  return count;
 }

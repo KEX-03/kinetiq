@@ -17,18 +17,21 @@ import { formatLongDate, parseDateKey } from '@/utils/time';
 
 import {
   addMonths,
+  currentStreak,
   dayStatus,
   firstWorkoutDay,
   formatMonth,
   monthGrid,
   monthOf,
   monthsBetween,
+  summarizeMonth,
   weekdayLabels,
   weekStart,
   type CalendarData,
   type DayStatus,
   type Month,
 } from './calendar';
+import { MonthSummary } from './month-summary';
 
 /** How far back the calendar goes (further if the first workout is older). */
 const YEARS_BACK = 10;
@@ -77,6 +80,9 @@ export function MonthCalendar({ month, data, selectedDay, onDayPress, onMonthCha
   const indexOf = (value: Month) => monthsBetween(months[0], value);
   const [visibleIndex, setVisibleIndex] = useState(() => indexOf(month));
   const visible = months[Math.min(Math.max(visibleIndex, 0), months.length - 1)];
+  // Follows the month in view, also mid-swipe.
+  const summary = useMemo(() => summarizeMonth(visible, data, firstWorkout), [visible, data, firstWorkout]);
+  const streak = useMemo(() => currentStreak(data), [data]);
 
   // Keep the same month in view if the width changes later (rotation, split screen).
   const laidOutWidth = useRef<number | null>(null);
@@ -126,6 +132,7 @@ export function MonthCalendar({ month, data, selectedDay, onDayPress, onMonthCha
 
   return (
     <View style={styles.root}>
+      <MonthSummary monthName={formatMonth(visible)} summary={summary} streak={streak} />
       <View style={styles.header}>
         <StepButton
           symbol="‹"
@@ -357,7 +364,7 @@ const CELL_HEIGHT = 52;
 
 const styles = StyleSheet.create({
   root: { gap: 4 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, marginBottom: 8 },
   title: { flex: 1, textAlign: 'center' },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', paddingVertical: 4 },

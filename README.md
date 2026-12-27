@@ -56,6 +56,13 @@
 - New PRs are celebrated as you log them.
 - Workout history with duration, sets and volume.
 
+### History calendar
+
+- A month calendar shows the days you trained, the days you marked as rest days, and missed days (empty days after your first workout, never today or the future).
+- Swipe between months; the neighbouring months are drawn ahead of time, so it stays smooth. The week starts on the day your phone's region uses.
+- A summary shows how many workouts you did that month, your rest and missed days, and your current streak (days in a row with a workout or rest day).
+- Tap a training day to see its workouts; tap an empty day to mark it as a rest day or log a past workout on that date.
+
 ### Body weight
 
 - Log your weight once per day, for today or any past day.
@@ -147,6 +154,8 @@ src/
 │   ├── backup/        Export and import
 │   ├── bodyweight/    Body weight log
 │   ├── exercises/     Exercise library
+│   ├── history/       History calendar, rest days and streaks
+│   ├── past-workout/  Logging a workout after the fact
 │   ├── progress/      Charts and personal records
 │   ├── settings/      User preferences
 │   ├── timer/         Rest timer and notifications
@@ -168,6 +177,7 @@ The app is offline-first and is designed so that optional cloud sync can be adde
 - Built-in exercises have fixed IDs, the same on every device, and are read-only.
 - A variation is a normal custom exercise whose `variation_of` column points to the exercise it was made from. This link deliberately has no database foreign key: a backup restore or a future sync may write a variation before its original, and the app treats a link to a missing exercise as no link.
 - Logged sets are never moved between exercises. Editing an exercise changes how it's described; a different movement is a variation with its own history.
+- Rest days live in `rest_days`, one live row per local calendar day (`YYYY-MM-DD`). Removing a mark sets `deleted = 1`; marking the day again revives that row. Missed days and streaks are never stored; they are worked out from workouts and rest days.
 - History, "last time" and records are ordered by workout start (`started_at`, then `id` as a tie-break) and only count finished workouts. A workout entered after the fact has `logged_at` set; if no duration was given it is stored with `finished_at = started_at`.
 
 ## Roadmap
