@@ -8,13 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { ANDROID_TOP_EDGES } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
-import {
-  formatMonth,
-  monthOf,
-  monthRange,
-  type DayStatus,
-  type Month,
-} from '@/features/history/calendar';
+import { useTabBarHeight } from '@/components/tab-bar-space';
+import { formatMonth, monthOf, monthRange, type DayStatus, type Month } from '@/features/history/calendar';
 import { loadRestDays, loadWorkoutDays, markRestDay, unmarkRestDay } from '@/features/history/history-store';
 import { MonthCalendar } from '@/features/history/month-calendar';
 import { RestTimerBar } from '@/features/timer/rest-timer-bar';
@@ -32,6 +27,7 @@ type Loaded = { workouts: WorkoutSummary[]; workoutDays: Map<string, number>; re
 export default function HistoryScreen() {
   const { t } = useTranslation();
   const { colors, typography, spacing } = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState(false);
   // Refreshed whenever the tab is shown, so the calendar rolls over at midnight.
@@ -111,7 +107,11 @@ export default function HistoryScreen() {
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('pastWorkout.logPast'), onPress: () => logOn(key) },
         isRest
-          ? { text: t('history.removeRestDay'), style: 'destructive', onPress: () => changeRestDay(key, false) }
+          ? {
+              text: t('history.removeRestDay'),
+              style: 'destructive',
+              onPress: () => changeRestDay(key, false),
+            }
           : { text: t('history.markRestDay'), onPress: () => changeRestDay(key, true) },
       ],
       { cancelable: true },
@@ -139,7 +139,7 @@ export default function HistoryScreen() {
         )}
         ItemSeparatorComponent={WorkoutListSeparator}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: spacing.screen }}
+        contentContainerStyle={{ padding: spacing.screen, paddingBottom: spacing.screen + tabBarHeight }}
         ListHeaderComponent={
           <View style={{ marginBottom: spacing.small, gap: spacing.section }}>
             <View style={{ gap: spacing.group }}>
@@ -169,7 +169,9 @@ export default function HistoryScreen() {
                   onPress={() => setSelectedDay(null)}
                   hitSlop={8}
                   style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('history.showMonth')}</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                    {t('history.showMonth')}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>

@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { ScreenHeader } from '@/components/screen-header';
 import { TextField } from '@/components/text-field';
+import { useTabBarHeight } from '@/components/tab-bar-space';
 import { RestTimerBar } from '@/features/timer/rest-timer-bar';
 import { useTheme } from '@/theme/use-theme';
 
@@ -46,6 +47,7 @@ export function ExercisePicker({
 }: ExercisePickerProps) {
   const { t } = useTranslation();
   const { colors, typography, spacing } = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const [exercises, setExercises] = useState<Exercise[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -124,6 +126,7 @@ export function ExercisePicker({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: tabBarHeight }}
         ListEmptyComponent={
           exercises === null ? undefined : (
             <View style={[styles.empty, { padding: spacing.screen }]}>

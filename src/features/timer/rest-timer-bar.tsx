@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTabBarHeight } from '@/components/tab-bar-space';
 import { useTheme } from '@/theme/use-theme';
 import { formatDuration } from '@/utils/time';
 
@@ -16,6 +17,8 @@ export function RestTimerBar() {
   const { t } = useTranslation();
   const { colors, typography, spacing, hairline } = useTheme();
   const { timer, adjustRest, skipRest } = useRestTimer();
+  // On a tab screen, sit just above the floating tab bar instead of under it.
+  const tabBarHeight = useTabBarHeight();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -33,7 +36,12 @@ export function RestTimerBar() {
   return (
     <SafeAreaView
       edges={['bottom']}
-      style={{ backgroundColor: colors.background, borderTopWidth: hairline, borderTopColor: colors.border }}>
+      style={{
+        backgroundColor: colors.background,
+        borderTopWidth: hairline,
+        borderTopColor: colors.border,
+        marginBottom: tabBarHeight,
+      }}>
       <View style={[styles.track, { backgroundColor: colors.border }]}>
         <View style={[styles.fill, { backgroundColor: colors.accent, width: `${progress * 100}%` }]} />
       </View>

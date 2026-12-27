@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { useTabBarHeight } from '@/components/tab-bar-space';
 import { RestTimerBar } from '@/features/timer/rest-timer-bar';
 
 import { useTheme } from '@/theme/use-theme';
@@ -16,6 +17,7 @@ export const ANDROID_TOP_EDGES: Edge[] = Platform.OS === 'android' ? ['top'] : [
 /** Scrollable screen body with the app background and standard padding. */
 export function Screen({ children }: { children: ReactNode }) {
   const { colors, spacing } = useTheme();
+  const tabBarHeight = useTabBarHeight();
 
   return (
     <SafeAreaView edges={ANDROID_TOP_EDGES} style={[styles.root, { backgroundColor: colors.background }]}>
@@ -24,7 +26,11 @@ export function Screen({ children }: { children: ReactNode }) {
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
-        contentContainerStyle={[styles.content, { padding: spacing.screen, gap: spacing.section }]}>
+        contentContainerStyle={{
+          padding: spacing.screen,
+          gap: spacing.section,
+          paddingBottom: BOTTOM_SPACE + tabBarHeight,
+        }}>
         {children}
       </ScrollView>
       <RestTimerBar />
@@ -32,7 +38,9 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
+/** Room below the last item, plus the floating tab bar on tab screens. */
+const BOTTOM_SPACE = 40;
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingBottom: 40 },
 });

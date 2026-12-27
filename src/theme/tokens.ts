@@ -11,6 +11,8 @@ export type ColorScheme = 'light' | 'dark';
 const lightColors = {
   background: '#FFFFFF',
   surface: '#F5F5F7',
+  /** Not in DESIGN.md: `surface` you can see through, laid over a blur for the frosted tab bar. */
+  surfaceTranslucent: 'rgba(245, 245, 247, 0.95)',
   placeholder: '#EDEDF0',
   text: '#0A0A0A',
   textSecondary: '#3A3A3C',
@@ -30,6 +32,7 @@ export type ThemeColors = typeof lightColors;
 const darkColors: ThemeColors = {
   background: '#000000',
   surface: '#1C1C1E',
+  surfaceTranslucent: 'rgba(28, 28, 30, 0.95)',
   placeholder: '#1C1C1E',
   text: '#F5F5F7',
   textSecondary: '#D1D1D6',
