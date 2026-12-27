@@ -133,3 +133,12 @@ export function currentStreak(data: CalendarData): number {
   }
   return count;
 }
+
+/** The 7 day keys of the week containing `today`, starting on `firstDay` (a Date.getDay() index). */
+export function weekDays(today: string, firstDay: number): string[] {
+  const start = new Date(parseDateKey(today));
+  start.setDate(start.getDate() - ((start.getDay() - firstDay + 7) % 7));
+  return Array.from({ length: 7 }, (_, i) =>
+    localDateKey(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)),
+  );
+}

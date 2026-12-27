@@ -18,6 +18,11 @@
 - Edit or delete any set. Unfinished workouts survive the app being closed and can be resumed.
 - Large tap targets for sweaty hands, and the screen stays awake during a workout.
 
+### Train tab
+
+- Start or resume a workout, or log a past one.
+- Your streak and this week at a glance (trained, rest and missed days), your last workout with a "Log again" shortcut, this month's workouts, sets, volume and time, and your latest personal records.
+
 ### Log a past workout
 
 - Forgot your phone, or forgot to press Start? Enter the workout afterwards with its date, start time and an optional duration. Future times are blocked.
@@ -159,6 +164,7 @@ src/
 │   ├── progress/      Charts and personal records
 │   ├── settings/      User preferences
 │   ├── timer/         Rest timer and notifications
+│   ├── train/         Train tab overview (week, last workout, month stats, recent records)
 │   └── workouts/      Workout logging
 ├── db/            Database client, migrations and built-in exercise data
 ├── i18n/          Translations (en.json holds every visible string)
@@ -184,6 +190,8 @@ The app is offline-first and is designed so that optional cloud sync can be adde
 
 - [x] **Phase 1: core tracker.** Workouts, exercise library, rest timer, PRs and charts, body weight, backups, standalone Android build.
 - [x] **Exercise editing and variations**, and the new design.
+- [x] **Log past workouts, History calendar** (rest days, missed days, streaks), swipeable tabs and the Train overview.
+- [ ] **Training schedule.** Plan which days you train and what. The Train tab then shows today's planned session, a suggested workout and how you're tracking against the plan, and the calendar can tell planned rest days from missed sessions on its own.
 - [ ] **Phase 2: optional account and cloud sync** across devices.
 - [ ] **Later**
   - nutrition tracking and recipes

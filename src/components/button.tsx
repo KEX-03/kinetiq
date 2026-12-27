@@ -4,8 +4,8 @@ import { useTheme } from '@/theme/use-theme';
 
 type ButtonProps = Omit<PressableProps, 'children'> & {
   title: string;
-  /** primary: filled. secondary: outlined. destructive: outlined with danger text. */
-  variant?: 'primary' | 'secondary' | 'destructive';
+  /** primary: filled. secondary: outlined. destructive: outlined with danger text. ghost: text only. */
+  variant?: 'primary' | 'secondary' | 'destructive' | 'ghost';
 };
 
 /** Pill button, 48 tall. */
@@ -24,7 +24,7 @@ export function Button({ title, variant = 'primary', style, disabled, ...rest }:
         { minHeight: tapTarget.button, borderRadius: radius.pill },
         filled
           ? { backgroundColor: colors.primary, borderColor: colors.primary }
-          : { borderColor: colors.borderStrong },
+          : { borderColor: variant === 'ghost' ? 'transparent' : colors.borderStrong },
         (state.pressed || disabled) && styles.dimmed,
         typeof style === 'function' ? style(state) : style,
       ]}
