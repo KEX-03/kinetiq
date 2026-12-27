@@ -344,6 +344,48 @@ export async function finishWorkout(id: string): Promise<void> {
   await db.runAsync('UPDATE workouts SET finished_at = ?, updated_at = ? WHERE id = ?', now, now, id);
 }
 
+export type WorkoutToCopy = {
+  startedAt: number;
+  exercises: { exercise: Exercise; sets: PreviousSet[] }[];
+};
+
+/**
+ * A finished workout's exercises and set values, to start a new past workout from.
+ * Read only. Exercises that were deleted, and exercises with no sets, are left out.
+ */
+export async function loadWorkoutToCopy(id: string): Promise<WorkoutToCopy | null> {
+  const workout = await db.getFirstAsync<{ started_at: number }>(
+    'SELECT started_at FROM workouts WHERE id = ? AND deleted = 0 AND finished_at IS NOT NULL',
+    id,
+  );
+  if (!workout) return null;
+
+  const exerciseRows = await db.getAllAsync<ExerciseRow>(
+    `SELECT e.id, e.name, e.muscle_group, e.equipment, e.is_custom, e.variation_of
+     FROM workout_exercises we
+     JOIN exercises e ON e.id = we.exercise_id
+     WHERE we.workout_id = ? AND we.deleted = 0 AND e.deleted = 0
+     ORDER BY we.position`,
+    id,
+  );
+  const setRows = await db.getAllAsync<{ exercise_id: string; weight_kg: number; reps: number }>(
+    `SELECT exercise_id, weight_kg, reps FROM sets
+     WHERE workout_id = ? AND deleted = 0
+     ORDER BY created_at`,
+    id,
+  );
+
+  const exercises = exerciseRows
+    .map((row) => ({
+      exercise: toExercise(row),
+      sets: setRows
+        .filter((set) => set.exercise_id === row.id)
+        .map((set) => ({ weightKg: set.weight_kg, reps: set.reps })),
+    }))
+    .filter((item) => item.sets.length > 0);
+  return { startedAt: workout.started_at, exercises };
+}
+
 export type PastWorkoutInput = {
   /** When the workout started (ms). It must not be in the future. */
   startedAt: number;

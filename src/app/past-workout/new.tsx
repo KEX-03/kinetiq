@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -11,15 +11,23 @@ import { DraftExerciseCard } from '@/features/past-workout/draft-exercise-card';
 import {
   clearDraft,
   convertDraftUnit,
+  copyIntoDraft,
   draftStartedAt,
+  setDraftStart,
   startDraft,
   useDraft,
 } from '@/features/past-workout/draft-store';
 import { validateDraft, type DraftError } from '@/features/past-workout/validate-draft';
 import { WhenCard } from '@/features/past-workout/when-card';
 import { useSettings } from '@/features/settings/settings-provider';
-import { MAX_PAST_DURATION_MIN, MAX_REPS, savePastWorkout } from '@/features/workouts/workout-store';
+import {
+  loadWorkoutToCopy,
+  MAX_PAST_DURATION_MIN,
+  MAX_REPS,
+  savePastWorkout,
+} from '@/features/workouts/workout-store';
 import { useTheme } from '@/theme/use-theme';
+import { localDateKey } from '@/utils/time';
 
 /**
  * Enter a workout that already happened. Not the live workout screen: no rest timer, no
@@ -29,15 +37,33 @@ export default function LogPastWorkoutScreen() {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
   const { settings } = useSettings();
+  const { copyFrom } = useLocalSearchParams<{ copyFrom?: string }>();
   const draft = useDraft();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const unit = settings.weightUnit;
 
   // A fresh draft each time the screen opens; it's dropped when the screen closes.
+  // "Log again" opens it with copyFrom: that workout's sets, dated yesterday at the same time.
   useEffect(() => {
+    let active = true;
     startDraft(unit);
-    return clearDraft;
+    if (copyFrom) {
+      loadWorkoutToCopy(copyFrom)
+        .then((source) => {
+          if (!active || !source) return;
+          copyIntoDraft(source.exercises, 'replace');
+          const yesterday = new Date();
+          yesterday.setDate(yesterday.getDate() - 1);
+          const sourceStart = new Date(source.startedAt);
+          setDraftStart(localDateKey(yesterday), sourceStart.getHours(), sourceStart.getMinutes());
+        })
+        .catch((e: unknown) => Alert.alert(t('workout.loadError'), String(e)));
+    }
+    return () => {
+      active = false;
+      clearDraft();
+    };
     // Only on open and close; a unit change is handled below without losing the draft.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -103,11 +129,18 @@ export default function LogPastWorkoutScreen() {
         ))
       )}
 
-      <Button
-        title={t('workout.addExercise')}
-        variant="secondary"
-        onPress={() => router.push('/past-workout/add-exercise')}
-      />
+      <View style={styles.addButtons}>
+        <Button
+          title={t('workout.addExercise')}
+          variant="secondary"
+          onPress={() => router.push('/past-workout/add-exercise')}
+        />
+        <Button
+          title={t('pastWorkout.copyFrom')}
+          variant="secondary"
+          onPress={() => router.push('/past-workout/copy-from')}
+        />
+      </View>
 
       {error ? (
         <Text accessibilityRole="alert" style={[typography.body, styles.center, { color: colors.danger }]}>
@@ -121,4 +154,5 @@ export default function LogPastWorkoutScreen() {
 
 const styles = StyleSheet.create({
   center: { textAlign: 'center' },
+  addButtons: { gap: 8 },
 });

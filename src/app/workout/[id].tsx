@@ -145,7 +145,16 @@ export default function WorkoutScreen() {
           <Button title={t('workout.discard')} variant="destructive" onPress={confirmDelete} />
         </>
       ) : (
-        <Button title={t('workout.deleteWorkout')} variant="destructive" onPress={confirmDelete} />
+        <>
+          {setCount > 0 ? (
+            <Button
+              title={t('pastWorkout.logAgain')}
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/past-workout/new', params: { copyFrom: current.id } })}
+            />
+          ) : null}
+          <Button title={t('workout.deleteWorkout')} variant="destructive" onPress={confirmDelete} />
+        </>
       )}
     </Screen>
   );

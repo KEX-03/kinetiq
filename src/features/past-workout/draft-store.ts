@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { newId } from '@/db/client';
 import type { Exercise } from '@/features/exercises/exercise-store';
+import type { PreviousSet } from '@/features/workouts/workout-store';
 import { localDateKey, parseDateKey } from '@/utils/time';
 import { displayWeight, parseDecimal, toKg, type WeightUnit } from '@/utils/units';
 
@@ -152,6 +153,41 @@ export function updateDraftSet(
 
 export function removeDraftSet(exerciseKey: string, setKey: string): void {
   updateExercise(exerciseKey, (item) => ({ ...item, sets: item.sets.filter((set) => set.key !== setKey) }));
+}
+
+export function setDraftStart(date: string, hour: number, minute: number): void {
+  update((current) => ({ ...current, date, hour, minute }));
+}
+
+function setToText(exercise: Exercise, set: PreviousSet, unit: WeightUnit) {
+  const isBodyweight = exercise.equipment === 'bodyweight';
+  return {
+    key: newId(),
+    weightText: isBodyweight && set.weightKg === 0 ? '' : String(displayWeight(set.weightKg, unit)),
+    repsText: String(set.reps),
+  };
+}
+
+/**
+ * Copies another workout's exercises and set values into the draft, to adjust from there.
+ * replace: the draft's exercises are swapped out. add: they're appended, and exercises already
+ * in the draft keep their own sets. Date, time and duration are left alone.
+ */
+export function copyIntoDraft(
+  items: { exercise: Exercise; sets: PreviousSet[] }[],
+  mode: 'replace' | 'add',
+): void {
+  update((current) => {
+    const kept = mode === 'replace' ? [] : current.exercises;
+    const added = items
+      .filter((item) => !kept.some((existing) => existing.exercise.id === item.exercise.id))
+      .map((item) => ({
+        key: newId(),
+        exercise: item.exercise,
+        sets: item.sets.map((set) => setToText(item.exercise, set, current.unit)),
+      }));
+    return { ...current, exercises: [...kept, ...added] };
+  });
 }
 
 /** Replaces an exercise's sets with the given values (weights already in the draft's unit). */
