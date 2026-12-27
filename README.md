@@ -18,6 +18,15 @@
 - Edit or delete any set. Unfinished workouts survive the app being closed and can be resumed.
 - Large tap targets for sweaty hands, and the screen stays awake during a workout.
 
+### Log a past workout
+
+- Forgot your phone, or forgot to press Start? Enter the workout afterwards with its date, start time and an optional duration. Future times are blocked.
+- Start fast: copy a previous workout and adjust, or tap "Log again on another day" on any finished workout.
+- "Last time", PR marks and records follow the workout date, not when you entered it. A heavier lift logged for an earlier date takes the PR from later sets.
+- No rest timer or notifications; nothing is saved until you tap Save, and leaving asks before throwing your entries away.
+- Warns when another workout is already logged around the same time, so nothing gets entered twice.
+- Change the date and time of any finished workout later. Only when it happened changes; its sets stay the same.
+
 ### Exercise library
 
 - 56 built-in exercises, searchable and filterable by muscle group and equipment.
@@ -159,6 +168,7 @@ The app is offline-first and is designed so that optional cloud sync can be adde
 - Built-in exercises have fixed IDs, the same on every device, and are read-only.
 - A variation is a normal custom exercise whose `variation_of` column points to the exercise it was made from. This link deliberately has no database foreign key: a backup restore or a future sync may write a variation before its original, and the app treats a link to a missing exercise as no link.
 - Logged sets are never moved between exercises. Editing an exercise changes how it's described; a different movement is a variation with its own history.
+- History, "last time" and records are ordered by workout start (`started_at`, then `id` as a tie-break) and only count finished workouts. A workout entered after the fact has `logged_at` set; if no duration was given it is stored with `finished_at = started_at`.
 
 ## Roadmap
 

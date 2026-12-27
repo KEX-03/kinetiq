@@ -472,6 +472,93 @@ export async function savePastWorkout(input: PastWorkoutInput): Promise<string> 
   return workoutId;
 }
 
+/** How far around its start a workout without a duration counts as "at the same time". */
+const NO_DURATION_WINDOW_MS = 30 * 60_000;
+
+function timeWindow(startedAt: number, finishedAt: number): [number, number] {
+  return finishedAt > startedAt
+    ? [startedAt, finishedAt]
+    : [startedAt - NO_DURATION_WINDOW_MS, startedAt + NO_DURATION_WINDOW_MS];
+}
+
+/**
+ * Another workout (finished or in progress) that overlaps the given time, to warn about
+ * entering the same workout twice. Without a duration, ±30 minutes around the start counts.
+ */
+export async function findOverlappingWorkout(
+  startedAt: number,
+  durationMin: number | null,
+  excludeId?: string,
+): Promise<{ id: string; startedAt: number } | null> {
+  const [start, end] = timeWindow(startedAt, startedAt + (durationMin ?? 0) * 60_000);
+  const longest = MAX_PAST_DURATION_MIN * 60_000 + NO_DURATION_WINDOW_MS;
+  const rows = await db.getAllAsync<{ id: string; started_at: number; finished_at: number | null }>(
+    `SELECT id, started_at, finished_at FROM workouts
+     WHERE deleted = 0 AND id != ? AND started_at > ? AND started_at < ?
+     ORDER BY started_at`,
+    excludeId ?? '',
+    start - longest,
+    end + NO_DURATION_WINDOW_MS,
+  );
+  const now = Date.now();
+  const match = rows.find((row) => {
+    const [otherStart, otherEnd] =
+      row.finished_at === null ? [row.started_at, Math.max(now, row.started_at + 1)] : timeWindow(row.started_at, row.finished_at);
+    return otherStart < end && start < otherEnd;
+  });
+  return match ? { id: match.id, startedAt: match.started_at } : null;
+}
+
+export type WorkoutTimes = { id: string; startedAt: number; finishedAt: number; loggedAt: number | null };
+
+/** Date and time of a finished workout, for changing them. Null if it's missing or still running. */
+export async function getWorkoutTimes(id: string): Promise<WorkoutTimes | null> {
+  const row = await db.getFirstAsync<{ id: string; started_at: number; finished_at: number; logged_at: number | null }>(
+    `SELECT id, started_at, finished_at, logged_at FROM workouts
+     WHERE id = ? AND deleted = 0 AND finished_at IS NOT NULL`,
+    id,
+  );
+  return row
+    ? { id: row.id, startedAt: row.started_at, finishedAt: row.finished_at, loggedAt: row.logged_at }
+    : null;
+}
+
+/**
+ * Moves a finished workout to another date and time, or changes its duration. Only the workout
+ * row changes; its sets stay as they are. History, "last time" and records follow on their own
+ * because they're ordered by workout date. A workout recorded live always keeps a duration.
+ */
+export async function updateWorkoutTimes(id: string, startedAt: number, durationMin: number | null): Promise<void> {
+  const now = Date.now();
+  const finishedAt = startedAt + (durationMin ?? 0) * 60_000;
+  if (!Number.isInteger(startedAt) || startedAt < 0 || finishedAt > now) {
+    throw new Error('A workout must have started and finished before now');
+  }
+  if (
+    durationMin !== null &&
+    (!Number.isInteger(durationMin) || durationMin < 1 || durationMin > MAX_PAST_DURATION_MIN)
+  ) {
+    throw new Error('Invalid duration');
+  }
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    const workout = await txn.getFirstAsync<{ logged_at: number | null }>(
+      'SELECT logged_at FROM workouts WHERE id = ? AND deleted = 0 AND finished_at IS NOT NULL',
+      id,
+    );
+    if (!workout) throw new Error('Workout not found');
+    if (workout.logged_at === null && durationMin === null) {
+      throw new Error('A workout recorded live needs a duration');
+    }
+    await txn.runAsync(
+      'UPDATE workouts SET started_at = ?, finished_at = ?, updated_at = ? WHERE id = ?',
+      startedAt,
+      finishedAt,
+      now,
+      id,
+    );
+  });
+}
+
 /** Soft-deletes a workout and everything logged in it. */
 export async function deleteWorkout(id: string): Promise<void> {
   const now = Date.now();

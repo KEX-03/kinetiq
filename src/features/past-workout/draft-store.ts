@@ -25,6 +25,8 @@ export type Draft = {
   unit: WeightUnit;
   exercises: DraftExercise[];
 };
+/** The date and time part of a draft. Also used when changing a saved workout's date and time. */
+export type When = Pick<Draft, 'date' | 'hour' | 'minute' | 'durationText'>;
 
 let draft: Draft | null = null;
 const listeners = new Set<() => void>();
@@ -47,11 +49,20 @@ export function useDraft(): Draft | null {
   return useSyncExternalStore(subscribe, () => draft);
 }
 
-/** Start time in ms for the draft's local date and time. */
+/**
+ * Start time in ms for a local date and time. Where clocks jump forward the time doesn't exist and
+ * the result lands an hour later; isRealLocalTime catches that.
+ */
 export function draftStartedAt(value: Pick<Draft, 'date' | 'hour' | 'minute'>): number {
   const start = new Date(parseDateKey(value.date));
   start.setHours(value.hour, value.minute, 0, 0);
   return start.getTime();
+}
+
+/** False when the date and time fall in a clock-change gap, e.g. 02:30 on the day clocks go forward. */
+export function isRealLocalTime(value: Pick<Draft, 'date' | 'hour' | 'minute'>): boolean {
+  const start = new Date(draftStartedAt(value));
+  return start.getHours() === value.hour && start.getMinutes() === value.minute && localDateKey(start) === value.date;
 }
 
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
@@ -73,16 +84,8 @@ export function clearDraft(): void {
   emit(null);
 }
 
-export function setDraftDate(date: string): void {
-  update((current) => ({ ...current, date }));
-}
-
-export function setDraftTime(hour: number, minute: number): void {
-  update((current) => ({ ...current, hour, minute }));
-}
-
-export function setDraftDuration(durationText: string): void {
-  update((current) => ({ ...current, durationText }));
+export function setDraftWhen(patch: Partial<When>): void {
+  update((current) => ({ ...current, ...patch }));
 }
 
 /** Re-expresses typed weights in another unit, e.g. after the user switched kg/lb in Settings. */
@@ -153,10 +156,6 @@ export function updateDraftSet(
 
 export function removeDraftSet(exerciseKey: string, setKey: string): void {
   updateExercise(exerciseKey, (item) => ({ ...item, sets: item.sets.filter((set) => set.key !== setKey) }));
-}
-
-export function setDraftStart(date: string, hour: number, minute: number): void {
-  update((current) => ({ ...current, date, hour, minute }));
 }
 
 function setToText(exercise: Exercise, set: PreviousSet, unit: WeightUnit) {

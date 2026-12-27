@@ -146,6 +146,11 @@ export default function WorkoutScreen() {
         </>
       ) : (
         <>
+          <Button
+            title={t('pastWorkout.editTime')}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/workout/edit-time/[id]', params: { id: current.id } })}
+          />
           {setCount > 0 ? (
             <Button
               title={t('pastWorkout.logAgain')}

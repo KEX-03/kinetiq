@@ -29,7 +29,6 @@ import {
 import { allowExactRestAlerts, canImproveRestAlerts } from '@/features/timer/rest-notifications';
 import { useRestTimer } from '@/features/timer/rest-timer-provider';
 import { useActiveWorkout } from '@/features/workouts/active-workout-provider';
-import { addSampleBeforeOldest, addSampleYesterday } from '@/features/workouts/dev-samples';
 import { formatClockTime, formatDate, formatDuration } from '@/utils/time';
 import { WEIGHT_UNITS } from '@/utils/units';
 
@@ -136,18 +135,6 @@ export default function SettingsScreen() {
     return error.detail ? `${message}\n\n${t('backup.errors.where', { detail: error.detail })}` : message;
   }
 
-  async function addSample(add: () => Promise<number>) {
-    try {
-      const startedAt = await add();
-      Alert.alert(
-        t('settings.dev.sampleAdded'),
-        `${formatDate(startedAt)} ${formatClockTime(startedAt)}`,
-      );
-    } catch (error) {
-      Alert.alert(t('settings.saveError'), String(error));
-    }
-  }
-
   function confirmReset() {
     Alert.alert(t('settings.dev.resetTitle'), t('settings.dev.resetMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -215,16 +202,6 @@ export default function SettingsScreen() {
 
       {__DEV__ ? (
         <Card title={t('settings.dev.title')}>
-          <Button
-            title={t('settings.dev.sampleBeforeOldest')}
-            variant="secondary"
-            onPress={() => addSample(addSampleBeforeOldest)}
-          />
-          <Button
-            title={t('settings.dev.sampleYesterday')}
-            variant="secondary"
-            onPress={() => addSample(addSampleYesterday)}
-          />
           <Button title={t('settings.dev.reset')} variant="destructive" onPress={confirmReset} />
         </Card>
       ) : null}

@@ -10,13 +10,7 @@ import { NumberInput } from '@/components/number-input';
 import { useTheme } from '@/theme/use-theme';
 import { formatClockTime, formatDate, localDateKey, parseDateKey } from '@/utils/time';
 
-import {
-  draftStartedAt,
-  setDraftDate,
-  setDraftDuration,
-  setDraftTime,
-  type Draft,
-} from './draft-store';
+import { draftStartedAt, isRealLocalTime, type When } from './draft-store';
 
 type Picker = 'date' | 'time' | null;
 
@@ -26,8 +20,15 @@ function daysAgoKey(now: number, days: number): string {
   return localDateKey(date);
 }
 
-/** Date, start time and optional duration of the past workout. */
-export function WhenCard({ draft }: { draft: Draft }) {
+type Props = {
+  value: When;
+  onChange: (patch: Partial<When>) => void;
+  /** Label for the duration field; it says "optional" where an empty duration is allowed. */
+  durationLabel?: string;
+};
+
+/** Date, start time and duration of a workout that already happened. */
+export function WhenCard({ value, onChange, durationLabel }: Props) {
   const { t } = useTranslation();
   const { colors, typography, radius, scheme } = useTheme();
   const [picker, setPicker] = useState<Picker>(null);
@@ -38,13 +39,14 @@ export function WhenCard({ draft }: { draft: Draft }) {
 
   const today = daysAgoKey(now, 0);
   const yesterday = daysAgoKey(now, 1);
-  const isOtherDate = draft.date !== today && draft.date !== yesterday;
-  const startedAt = draftStartedAt(draft);
+  const isOtherDate = value.date !== today && value.date !== yesterday;
+  const startedAt = draftStartedAt(value);
+  const timeMissing = !isRealLocalTime(value);
   const inFuture = startedAt > now;
 
   function pickDate(date: string) {
     setNow(Date.now());
-    setDraftDate(date);
+    onChange({ date });
   }
 
   function openPicker(which: 'date' | 'time') {
@@ -57,8 +59,8 @@ export function WhenCard({ draft }: { draft: Draft }) {
     setPicker(null);
     if (event.type !== 'set' || !date) return;
     setNow(Date.now());
-    if (which === 'date') setDraftDate(localDateKey(date));
-    if (which === 'time') setDraftTime(date.getHours(), date.getMinutes());
+    if (which === 'date') onChange({ date: localDateKey(date) });
+    if (which === 'time') onChange({ hour: date.getHours(), minute: date.getMinutes() });
   }
 
   return (
@@ -66,14 +68,14 @@ export function WhenCard({ draft }: { draft: Draft }) {
       <View style={styles.group}>
         <Text style={[typography.label, { color: colors.textMuted }]}>{t('pastWorkout.date')}</Text>
         <View style={styles.chips}>
-          <Chip label={t('pastWorkout.today')} selected={draft.date === today} onPress={() => pickDate(today)} />
+          <Chip label={t('pastWorkout.today')} selected={value.date === today} onPress={() => pickDate(today)} />
           <Chip
             label={t('pastWorkout.yesterday')}
-            selected={draft.date === yesterday}
+            selected={value.date === yesterday}
             onPress={() => pickDate(yesterday)}
           />
           <Chip
-            label={isOtherDate ? formatDate(parseDateKey(draft.date)) : t('pastWorkout.otherDate')}
+            label={isOtherDate ? formatDate(parseDateKey(value.date)) : t('pastWorkout.otherDate')}
             selected={isOtherDate}
             onPress={() => openPicker('date')}
           />
@@ -95,19 +97,19 @@ export function WhenCard({ draft }: { draft: Draft }) {
             {formatClockTime(startedAt)}
           </Text>
         </Pressable>
-        {inFuture ? (
+        {timeMissing || inFuture ? (
           <Text accessibilityRole="alert" style={[typography.body, { color: colors.danger }]}>
-            {t('pastWorkout.errors.future')}
+            {timeMissing ? t('pastWorkout.errors.clockChange') : t('pastWorkout.errors.future')}
           </Text>
         ) : null}
       </View>
 
       <NumberInput
-        value={draft.durationText}
-        onChangeText={setDraftDuration}
+        value={value.durationText}
+        onChangeText={(durationText) => onChange({ durationText })}
         step={5}
         placeholder="—"
-        label={t('pastWorkout.duration')}
+        label={durationLabel ?? t('pastWorkout.duration')}
         decreaseLabel={t('pastWorkout.decreaseDuration')}
         increaseLabel={t('pastWorkout.increaseDuration')}
       />

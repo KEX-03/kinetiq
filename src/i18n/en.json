@@ -38,7 +38,22 @@
     "copyReplace": "Replace",
     "copyEmpty": "This workout has no sets to copy.",
     "logAgain": "Log again on another day",
+    "discardTitle": "Discard this workout?",
+    "discardMessage": "The exercises and sets you've entered haven't been saved.",
+    "keepEditing": "Keep editing",
+    "skippedTitle_one": "1 exercise has no sets",
+    "skippedTitle_other": "{{count}} exercises have no sets",
+    "skippedMessage_one": "{{names}} has no sets and won't be saved. Save the rest?",
+    "skippedMessage_other": "{{names}} have no sets and won't be saved. Save the rest?",
+    "overlapTitle": "Already logged around this time?",
+    "overlapMessage": "You have a workout on {{date}} at {{time}}. Save anyway?",
+    "saveAnyway": "Save anyway",
+    "editTime": "Change date and time",
+    "editTimeHint": "Only when the workout happened changes. Your sets stay the same; history, last time and records update to match.",
+    "durationRequiredLabel": "Minutes",
     "errors": {
+      "clockChange": "That time doesn't exist on this day because the clocks changed. Pick another time.",
+      "durationRequired": "Enter how many minutes it lasted, between 1 and {{max}}.",
       "future": "That time hasn't happened yet. Pick an earlier time.",
       "endsInFuture": "With this duration the workout would end in the future. Shorten it or pick an earlier start.",
       "duration": "Enter whole minutes between 1 and {{max}}, or leave it empty.",
@@ -157,10 +172,7 @@
       "reset": "Reset all data",
       "resetTitle": "Reset all data?",
       "resetMessage": "This deletes the entire local database and recreates it. Only shown in development builds.",
-      "resetConfirm": "Reset",
-      "sampleBeforeOldest": "Add sample: heavy bench before oldest",
-      "sampleYesterday": "Add sample: yesterday 7:00",
-      "sampleAdded": "Sample past workout added"
+      "resetConfirm": "Reset"
     }
   },
   "workout": {
