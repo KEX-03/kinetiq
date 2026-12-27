@@ -70,13 +70,13 @@
     "lb": "lb"
   },
   "tabs": {
-    "today": "Today",
+    "train": "Train",
     "history": "History",
     "progress": "Progress",
     "settings": "Settings"
   },
   "today": {
-    "title": "Today",
+    "title": "Train",
     "subtitle": "Ready to train?",
     "startWorkout": "Start workout",
     "inProgress": "Workout in progress",

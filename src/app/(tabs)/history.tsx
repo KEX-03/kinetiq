@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -38,6 +38,7 @@ export default function HistoryScreen() {
   const [today, setToday] = useState(() => localDateKey());
   const [month, setMonth] = useState<Month>(() => monthOf(new Date()));
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const navigation = useNavigation();
 
   useFocusEffect(
     useCallback(() => {
@@ -155,6 +156,8 @@ export default function HistoryScreen() {
               selectedDay={selectedDay}
               onDayPress={onDayPress}
               onMonthChange={changeMonth}
+              // A swipe that starts on the calendar changes month, never the tab.
+              onTouchingChange={(touching) => navigation.setOptions({ swipeEnabled: !touching })}
             />
             <View style={styles.listHeader}>
               <Text style={[typography.label, styles.listTitle, { color: colors.textMuted }]}>

@@ -44,6 +44,11 @@ type Props = {
   selectedDay: string | null;
   onDayPress: (key: string, status: DayStatus) => void;
   onMonthChange: (month: Month) => void;
+  /**
+   * True while a finger is on the month pages, false when it lifts. The History tab uses this to
+   * stop a swipe that starts on the calendar from switching tabs.
+   */
+  onTouchingChange?: (touching: boolean) => void;
 };
 
 /**
@@ -51,7 +56,14 @@ type Props = {
  * The months are a horizontal, paged list: swiping is native scrolling, and the months next to
  * the visible one are already drawn, so changing month doesn't wait for anything to render.
  */
-export function MonthCalendar({ month, data, selectedDay, onDayPress, onMonthChange }: Props) {
+export function MonthCalendar({
+  month,
+  data,
+  selectedDay,
+  onDayPress,
+  onMonthChange,
+  onTouchingChange,
+}: Props) {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
   // Exact width of the visible area, measured on layout (null until then). Pages use this exact
@@ -159,7 +171,12 @@ export function MonthCalendar({ month, data, selectedDay, onDayPress, onMonthCha
         ))}
       </View>
 
-      <View onLayout={onLayout} style={styles.pages}>
+      <View
+        onLayout={onLayout}
+        onTouchStart={() => onTouchingChange?.(true)}
+        onTouchEnd={() => onTouchingChange?.(false)}
+        onTouchCancel={() => onTouchingChange?.(false)}
+        style={styles.pages}>
         {width === null ? null : (
           <FlatList
             ref={listRef}
