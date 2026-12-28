@@ -88,6 +88,7 @@
 - One accent color, used only for the rest timer's progress bar and PR markers.
 - A floating, frosted-glass tab bar; screens scroll underneath it.
 - Light and dark mode (true black, easy on OLED screens).
+- App icon and splash screen: a "K." mark (Inter Tight ExtraBold K with one accent dot), on white or true black to match the phone's theme.
 
 ### Settings
 
