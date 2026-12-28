@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useTabBarHeight } from '@/components/tab-bar-space';
@@ -21,9 +22,10 @@ export function Screen({ children }: { children: ReactNode }) {
 
   return (
     <SafeAreaView edges={ANDROID_TOP_EDGES} style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView
+      {/* Scrolls the focused field above the keyboard, on Android too (the app draws edge to edge). */}
+      <KeyboardAwareScrollView
+        bottomOffset={KEYBOARD_GAP}
         contentInsetAdjustmentBehavior="automatic"
-        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         contentContainerStyle={{
@@ -32,7 +34,7 @@ export function Screen({ children }: { children: ReactNode }) {
           paddingBottom: BOTTOM_SPACE + tabBarHeight,
         }}>
         {children}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <RestTimerBar />
     </SafeAreaView>
   );
@@ -40,6 +42,8 @@ export function Screen({ children }: { children: ReactNode }) {
 
 /** Room below the last item, plus the floating tab bar on tab screens. */
 const BOTTOM_SPACE = 40;
+/** Space kept between the focused field and the top of the keyboard. */
+const KEYBOARD_GAP = 24;
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

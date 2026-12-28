@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { LoadingScreen } from '@/components/loading-screen';
 import { migrate } from '@/db/migrate';
@@ -65,15 +66,18 @@ export default function RootLayout() {
   }
 
   return (
-    <SettingsProvider initialSettings={startup.settings}>
-      <ActiveWorkoutProvider initialActiveWorkout={startup.activeWorkout}>
-        <RestTimerProvider>
-          <FreeTimerProvider>
-            <AppNavigator />
-          </FreeTimerProvider>
-        </RestTimerProvider>
-      </ActiveWorkoutProvider>
-    </SettingsProvider>
+    // Tracks the keyboard so scroll views can keep the focused field above it (Screen).
+    <KeyboardProvider>
+      <SettingsProvider initialSettings={startup.settings}>
+        <ActiveWorkoutProvider initialActiveWorkout={startup.activeWorkout}>
+          <RestTimerProvider>
+            <FreeTimerProvider>
+              <AppNavigator />
+            </FreeTimerProvider>
+          </RestTimerProvider>
+        </ActiveWorkoutProvider>
+      </SettingsProvider>
+    </KeyboardProvider>
   );
 }
 
