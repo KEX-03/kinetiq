@@ -18,6 +18,7 @@
 - Edit or delete any set. Unfinished workouts survive the app being closed and can be resumed.
 - Name a workout ("Push day") and add a short note. Names you used before are one tap away, and finishing an unnamed workout offers to name it.
 - Large tap targets for sweaty hands, and the screen stays awake during a workout.
+- The keyboard never covers the field you are typing in; the screen scrolls it into view.
 
 ### Train tab
 
@@ -85,6 +86,7 @@
 
 - A clean, mostly black-and-white look with large numbers and clear headings, set in Inter and Inter Tight.
 - One accent color, used only for the rest timer's progress bar and PR markers.
+- A floating, frosted-glass tab bar; screens scroll underneath it.
 - Light and dark mode (true black, easy on OLED screens).
 
 ### Settings
@@ -147,7 +149,8 @@ npm run lint       # lint
 | Translations | [i18next](https://www.i18next.com) + [expo-localization](https://docs.expo.dev/versions/latest/sdk/localization/) |
 | Charts | [react-native-gifted-charts](https://gifted-charts.web.app) |
 | Fonts | [Inter and Inter Tight](https://github.com/expo/google-fonts) via `@expo-google-fonts` |
-| Rest timer | expo-notifications, expo-audio, expo-haptics, expo-keep-awake |
+| Timers | expo-notifications, expo-audio, expo-haptics, expo-keep-awake |
+| UI | [expo-blur](https://docs.expo.dev/versions/latest/sdk/blur-view/) (tab bar), [react-native-keyboard-controller](https://kirillzyusko.github.io/react-native-keyboard-controller/) (keeps inputs above the keyboard) |
 | Backups | expo-file-system, expo-sharing, expo-document-picker |
 
 ## Project structure
@@ -164,7 +167,7 @@ src/
 │   ├── past-workout/  Logging a workout after the fact
 │   ├── progress/      Charts and personal records
 │   ├── settings/      User preferences
-│   ├── timer/         Rest timer and notifications
+│   ├── timer/         Rest timer, Train timer state and notifications
 │   ├── train/         Train tab timer card
 │   └── workouts/      Workout logging
 ├── db/            Database client, migrations and built-in exercise data
@@ -192,7 +195,8 @@ The app is offline-first and is designed so that optional cloud sync can be adde
 
 - [x] **Phase 1: core tracker.** Workouts, exercise library, rest timer, PRs and charts, body weight, backups, standalone Android build.
 - [x] **Exercise editing and variations**, and the new design.
-- [x] **Log past workouts, History calendar** (rest days, missed days, streaks), swipeable tabs and the Train overview.
+- [x] **Log past workouts, History calendar** (rest days, missed days, streaks), swipeable tabs and the first Train overview.
+- [x] **Workout names and notes, Train tab timer** (countdown and stopwatch), a simpler Train tab and a floating frosted tab bar.
 - [ ] **Training schedule.** Plan which days you train and what. The Train tab then shows today's planned session, a suggested workout and how you're tracking against the plan, and the calendar can tell planned rest days from missed sessions on its own.
 - [ ] **Timed sets.** Log duration-based exercises (plank, cycling) inside a workout, with their own records.
 - [ ] **Custom circuits.** Build your own circuits with work and rest intervals; the Train timer gains an interval mode with them.
